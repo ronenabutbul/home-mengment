@@ -1,0 +1,640 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    'Arial Hebrew', 'David', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* Theme variables */
+[data-theme='light'] {
+  --bg-color: #f5f7fa;
+  --text-color: #333;
+  --text-secondary-color: #666;
+  --border-color: #e0e0e0;
+  --surface-color: #ffffff;
+  --hover-bg-color: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme='dark'] {
+  --bg-color: #141414;
+  --text-color: #fff;
+  --text-secondary-color: #bfbfbf;
+  --border-color: #434343;
+  --surface-color: #1f1f1f;
+  --hover-bg-color: rgba(255, 255, 255, 0.08);
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+}
+
+/* Additional CSS for wrapped icons - Dark mode */
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark .anticon,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-dark {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg path,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg circle,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg rect,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg polygon,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg polyline,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg g path,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg g circle,
+[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg g rect {
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+/* Additional CSS for wrapped icons - Light mode */
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light .anticon,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light .anticon,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg {
+  color: #333333 !important;
+  fill: #333333 !important;
+  stroke: #333333 !important;
+}
+
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg path,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg circle,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg rect,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg polygon,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg polyline,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg g path,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg g circle,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg g rect,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg path,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg circle,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg rect,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg polygon,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg polyline,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg g path,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg g circle,
+[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg g rect {
+  fill: #333333 !important;
+  stroke: #333333 !important;
+}
+
+/* Menu text colors - Light mode */
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item a,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item span,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title span,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item a,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item span,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title span,
+[data-theme='light'] .ant-layout-sider .ant-menu-item,
+[data-theme='light'] .ant-layout-sider .ant-menu-item a,
+[data-theme='light'] .ant-layout-sider .ant-menu-item span,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title span {
+  color: #333333 !important;
+}
+
+/* Menu text colors - Dark mode */
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item a,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item span,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title span,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item a,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item span,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title span,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item a,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item span,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title span {
+  color: #ffffff !important;
+}
+
+/* Menu text hover states - Light mode */
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover a,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover span,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover span,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover a,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover span,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover span,
+[data-theme='light'] .ant-layout-sider .ant-menu-item:hover,
+[data-theme='light'] .ant-layout-sider .ant-menu-item:hover a,
+[data-theme='light'] .ant-layout-sider .ant-menu-item:hover span,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover span {
+  color: #333333 !important;
+}
+
+/* Menu text hover states - Dark mode */
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover a,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover span,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover span,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover a,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover span,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover span,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover a,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover span,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover span {
+  color: #ffffff !important;
+}
+
+/* Menu group titles - Light mode */
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item-group-title,
+[data-theme='light'] .ant-layout-sider .ant-menu-item-group-title {
+  color: #666666 !important;
+}
+
+/* Menu group titles - Dark mode */
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item-group-title,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item-group-title {
+  color: #bfbfbf !important;
+}
+
+/* Circular menu items when sidebar is collapsed */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  margin: 2px auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+/* Ensure menu items without submenu show icons when collapsed */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item:not(.ant-menu-submenu) {
+  overflow: visible !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > * {
+  pointer-events: none !important;
+}
+
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > a {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-selected {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  margin: 2px auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-selected > a {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Center icons when sidebar is collapsed */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .anticon,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .ant-menu-item-icon,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item span[class*="anticon"],
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-dark,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-light,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-dark,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-light,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > span:first-child {
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Hide labels when collapsed but keep icons */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > span:not(.anticon):not([class*="menu-icon"]):not([class*="ant-menu-item-icon"]):not([class*="menu-icon-wrapper"]) {
+  display: none !important;
+}
+
+/* Keep the link visible but hide text content */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+/* Hide text in links but keep icons */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > a > span:not(.anticon):not([class*="menu-icon"]):not([class*="menu-icon-wrapper"]) {
+  display: none !important;
+}
+
+/* Ensure all icons are visible when collapsed */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .anticon,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .ant-menu-item-icon,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-dark,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-light,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-dark,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-light,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item span[class*="anticon"] {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Hide group titles when collapsed */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group-title {
+  display: none !important;
+}
+
+/* Ensure all group items are visible when collapsed */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  margin: 2px auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item > a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+/* Ensure group item icons are visible when collapsed */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .anticon,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item svg,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .ant-menu-item-icon,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .menu-icon-wrapper-dark,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .menu-icon-wrapper-light,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .menu-icon-dark,
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .menu-icon-light {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  margin: 0 !important;
+}
+
+/* Hide group item text when collapsed */
+#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item > a > span:not(.anticon):not([class*="menu-icon"]):not([class*="menu-icon-wrapper"]) {
+  display: none !important;
+}
+
+/* Ensure icons are visible when sidebar is collapsed - Dark mode */
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .anticon,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .ant-menu-item-icon,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item span[class*="anticon"],
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-dark,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-light,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-dark,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-light {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+/* Ensure icons are visible when sidebar is collapsed - Light mode */
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .anticon,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .ant-menu-item-icon,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item span[class*="anticon"],
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-dark,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-light,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-dark,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-light {
+  color: #333333 !important;
+  fill: #333333 !important;
+  stroke: #333333 !important;
+}
+
+/* SVG paths when sidebar is collapsed - Dark mode */
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg path,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg circle,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg rect,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg polygon,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg polyline,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg g path,
+[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg g circle {
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+/* SVG paths when sidebar is collapsed - Light mode */
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg path,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg circle,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg rect,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg polygon,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg polyline,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg g path,
+[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg g circle {
+  fill: #333333 !important;
+  stroke: #333333 !important;
+}
+
+/* Global CSS for menu icons - ULTRA HIGH SPECIFICITY */
+/* Dark mode - white icons */
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item .anticon,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item .ant-menu-item-icon,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title .anticon,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title .ant-menu-submenu-icon,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item span.anticon,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title span.anticon,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item .anticon,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item .ant-menu-item-icon,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title .anticon,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title .ant-menu-submenu-icon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item .anticon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item svg,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item-icon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title .anticon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-icon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item span.anticon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title span.anticon {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+/* Light mode - dark icons */
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item .anticon,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item .ant-menu-item-icon,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title .anticon,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title .ant-menu-submenu-icon,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item span.anticon,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title span.anticon,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item .anticon,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item .ant-menu-item-icon,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title .anticon,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title .ant-menu-submenu-icon,
+[data-theme='light'] .ant-layout-sider .ant-menu-item .anticon,
+[data-theme='light'] .ant-layout-sider .ant-menu-item svg,
+[data-theme='light'] .ant-layout-sider .ant-menu-item-icon,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title .anticon,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-icon,
+[data-theme='light'] .ant-layout-sider .ant-menu-item span.anticon,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title span.anticon {
+  color: #333333 !important;
+  fill: #333333 !important;
+  stroke: #333333 !important;
+}
+
+/* SVG paths - Dark mode (white) */
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg path,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg circle,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg rect,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg polygon,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg polyline,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg g path,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg g circle,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg g rect,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg path,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg circle,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg rect,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg polygon,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg polyline,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g path,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g circle,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g rect,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg path,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg circle,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg rect,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg polygon,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg polyline,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g path,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g circle,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g rect,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg path,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg circle,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg rect,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg polygon,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg polyline,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg g path,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg g circle,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item svg path,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item svg circle,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item svg rect,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item svg polygon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item svg polyline,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item svg g path,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item svg g circle,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item svg g rect,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg path,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg circle,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg rect,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg polygon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg polyline,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg g path,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg g circle,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg g rect {
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+/* SVG paths - Light mode (dark) */
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg path,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg circle,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg rect,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg polygon,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg polyline,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg g path,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg g circle,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg g rect,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg path,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg circle,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg rect,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg polygon,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg polyline,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g path,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g circle,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g rect,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg path,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg circle,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg rect,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg polygon,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg polyline,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g path,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g circle,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g rect,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg path,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg circle,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg rect,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg polygon,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg polyline,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg g path,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg g circle,
+[data-theme='light'] .ant-layout-sider .ant-menu-item svg path,
+[data-theme='light'] .ant-layout-sider .ant-menu-item svg circle,
+[data-theme='light'] .ant-layout-sider .ant-menu-item svg rect,
+[data-theme='light'] .ant-layout-sider .ant-menu-item svg polygon,
+[data-theme='light'] .ant-layout-sider .ant-menu-item svg polyline,
+[data-theme='light'] .ant-layout-sider .ant-menu-item svg g path,
+[data-theme='light'] .ant-layout-sider .ant-menu-item svg g circle,
+[data-theme='light'] .ant-layout-sider .ant-menu-item svg g rect,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg path,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg circle,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg rect,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg polygon,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg polyline,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg g path,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg g circle,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg g rect {
+  fill: #333333 !important;
+  stroke: #333333 !important;
+}
+
+/* Hover states - Dark mode */
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover .anticon,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover svg,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover .anticon,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover .anticon,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover .anticon,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover .anticon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover svg,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover .anticon,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover svg {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+/* Hover states - Light mode */
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover .anticon,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover svg,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover .anticon,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover .anticon,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover .anticon,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg,
+[data-theme='light'] .ant-layout-sider .ant-menu-item:hover .anticon,
+[data-theme='light'] .ant-layout-sider .ant-menu-item:hover svg,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover .anticon,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover svg {
+  color: #333333 !important;
+  fill: #333333 !important;
+  stroke: #333333 !important;
+}
+
+/* Hover SVG paths - Dark mode */
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover svg path,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover svg circle,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover svg rect,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg path,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg circle,
+[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg rect,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg path,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg circle,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg rect,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg path,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg circle,
+[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg rect,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover svg path,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover svg circle,
+[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover svg rect,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover svg path,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover svg circle,
+[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover svg rect {
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+/* Hover SVG paths - Light mode */
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover svg path,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover svg circle,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover svg rect,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg path,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg circle,
+[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg rect,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg path,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg circle,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg rect,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg path,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg circle,
+[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg rect,
+[data-theme='light'] .ant-layout-sider .ant-menu-item:hover svg path,
+[data-theme='light'] .ant-layout-sider .ant-menu-item:hover svg circle,
+[data-theme='light'] .ant-layout-sider .ant-menu-item:hover svg rect,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover svg path,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover svg circle,
+[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover svg rect {
+  fill: #333333 !important;
+  stroke: #333333 !important;
+}
+
