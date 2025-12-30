@@ -5,7 +5,7 @@ const API_URL = '/api';
 
 export class CommitteeService {
   async getAll(): Promise<ICommittee[]> {
-    const response = await axios.get(`${API_URL}/committees`);
+    const response = await axios.get(`${API_URL}/user/committees`);
     return response.data;
   }
 

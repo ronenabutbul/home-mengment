@@ -41,14 +41,37 @@ export class UserStore {
       return user;
     } catch (error: any) {
       console.error('Failed to fetch current user:', error);
-      // If token is invalid, clear it
-      if (error.response?.status === 401) {
+      const status = error.response?.status;
+      
+      // If token is invalid (401), clear it and user
+      if (status === 401) {
         userService.logout();
         runInAction(() => {
           this.currentUser = null;
         });
+        throw error;
       }
-      throw error;
+      
+      // For 500 errors or other server errors, don't clear the token or user
+      // Keep existing user if available - might be a temporary server issue
+      // Only throw error if we don't have a user at all
+      if (!this.currentUser) {
+        throw error;
+      }
+      
+      // If we have a current user, don't throw - just log the error
+      // This allows the app to continue working with cached user data
+      console.warn('Failed to refresh user data, but keeping existing user:', error);
+      // Return the user data from the existing UserModel
+      return {
+        id: this.currentUser.id,
+        email: this.currentUser.email,
+        ownerId: this.currentUser.ownerId,
+        currentBusinessId: this.currentUser.currentBusinessId,
+        currentCommitteeId: this.currentUser.currentCommitteeId,
+        language: this.currentUser.language,
+        isActive: this.currentUser.isActive
+      };
     }
   }
 
@@ -82,7 +105,11 @@ export class UserStore {
     }
   }
 
-  async register(email: string, password: string, role?: string) {
+  async register(
+    email: string, 
+    password: string, 
+    role?: string
+  ) {
     runInAction(() => {
       this.isLoading = true;
       this.error = null;
@@ -99,6 +126,7 @@ export class UserStore {
           this.isLoading = false;
         });
       }
+      return result;
     } catch (error: any) {
       runInAction(() => {
         this.error = error.response?.data?.error || 'Registration failed';
@@ -218,6 +246,50 @@ export class UserStore {
     runInAction(() => {
       this.error = null;
     });
+  }
+
+  async setCurrentCommittee(committeeId: string) {
+    runInAction(() => {
+      this.isLoading = true;
+      this.error = null;
+    });
+
+    try {
+      await userService.setCurrentCommittee(committeeId);
+      // Refresh user data to get updated currentCommitteeId
+      await this.fetchCurrentUser();
+      runInAction(() => {
+        this.isLoading = false;
+      });
+    } catch (error: any) {
+      runInAction(() => {
+        this.error = error.response?.data?.error || 'Failed to set current committee';
+        this.isLoading = false;
+      });
+      throw error;
+    }
+  }
+
+  async setCurrentBusiness(businessId: string | null) {
+    runInAction(() => {
+      this.isLoading = true;
+      this.error = null;
+    });
+
+    try {
+      await userService.setCurrentBusiness(businessId);
+      // Refresh user data to get updated currentBusinessId
+      await this.fetchCurrentUser();
+      runInAction(() => {
+        this.isLoading = false;
+      });
+    } catch (error: any) {
+      runInAction(() => {
+        this.error = error.response?.data?.error || 'Failed to set current business';
+        this.isLoading = false;
+      });
+      throw error;
+    }
   }
 }
 

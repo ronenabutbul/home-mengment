@@ -6,19 +6,55 @@ CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   email VARCHAR(255) UNIQUE NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
-  role VARCHAR(50) NOT NULL DEFAULT 'Owner',
   owner_id UUID,
-  committee_id UUID,
+  current_business_id UUID,
+  current_committee_id UUID,
   language VARCHAR(10) DEFAULT 'he',
   is_active BOOLEAN DEFAULT true,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  CHECK (role IN ('SuperAdmin', 'CommitteeMember', 'Treasurer', 'Owner'))
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Committees table
+-- Businesses table
+CREATE TABLE IF NOT EXISTS businesses (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  admin_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type VARCHAR(50) NOT NULL CHECK (type IN ('authorized_dealer', 'exempt_dealer')),
+  name VARCHAR(255) NOT NULL,
+  tax_id VARCHAR(50),
+  business_identifier VARCHAR(255) UNIQUE,
+  business_address TEXT,
+  vat_rate DECIMAL(5, 2) DEFAULT 18.00,
+  vat_reporting_period VARCHAR(20) DEFAULT 'monthly',
+  contact_name VARCHAR(255),
+  contact_phone VARCHAR(50),
+  contact_email VARCHAR(255),
+  bank_name VARCHAR(255),
+  bank_account_number VARCHAR(100),
+  bank_branch VARCHAR(50),
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CHECK (vat_reporting_period IN ('monthly', 'bi_monthly', 'quarterly'))
+);
+
+-- User Businesses table (many-to-many relationship)
+CREATE TABLE IF NOT EXISTS user_businesses (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  role VARCHAR(50) NOT NULL DEFAULT 'Employee',
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, business_id),
+  CHECK (role IN ('Owner', 'Accountant', 'Manager', 'Employee'))
+);
+
+-- Committees table (only for building committees)
 CREATE TABLE IF NOT EXISTS committees (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  admin_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name VARCHAR(255) NOT NULL,
   address TEXT,
   contact_name VARCHAR(255),
@@ -34,6 +70,27 @@ CREATE TABLE IF NOT EXISTS committees (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- User Committees table (many-to-many relationship)
+CREATE TABLE IF NOT EXISTS user_committees (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
+  role VARCHAR(50) NOT NULL DEFAULT 'CommitteeMember',
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, committee_id),
+  CHECK (role IN ('Admin', 'Treasurer', 'CommitteeMember', 'Owner'))
+);
+
+-- Indexes for user_businesses
+CREATE INDEX IF NOT EXISTS idx_user_businesses_user_id ON user_businesses(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_businesses_business_id ON user_businesses(business_id);
+
+-- Indexes for user_committees
+CREATE INDEX IF NOT EXISTS idx_user_committees_user_id ON user_committees(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_committees_committee_id ON user_committees(committee_id);
 
 -- Buildings table
 CREATE TABLE IF NOT EXISTS buildings (
@@ -73,11 +130,16 @@ CREATE TABLE IF NOT EXISTS apartments (
   UNIQUE(building_id, number)
 );
 
--- Receipts table
+-- Receipts table (can be for business or committee)
 CREATE TABLE IF NOT EXISTS receipts (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   number INTEGER NOT NULL,
-  apartment_id UUID NOT NULL REFERENCES apartments(id) ON DELETE CASCADE,
+  apartment_id UUID REFERENCES apartments(id) ON DELETE CASCADE,
+  customer_id UUID,
+  business_id UUID REFERENCES businesses(id) ON DELETE CASCADE,
+  committee_id UUID REFERENCES committees(id) ON DELETE CASCADE,
+  series_id UUID,
+  document_type VARCHAR(50) DEFAULT 'receipt',
   amount DECIMAL(10, 2) NOT NULL,
   date DATE NOT NULL,
   description TEXT,
@@ -101,7 +163,8 @@ CREATE TABLE IF NOT EXISTS receipts (
   payment_reference VARCHAR(255),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE(number)
+  CHECK (document_type IN ('receipt', 'invoice', 'credit_note')),
+  CHECK ((business_id IS NOT NULL AND committee_id IS NULL) OR (business_id IS NULL AND committee_id IS NOT NULL))
 );
 
 -- Receipt Items table
@@ -117,7 +180,7 @@ CREATE TABLE IF NOT EXISTS receipt_items (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Payments table
+-- Payments table (only for committees)
 CREATE TABLE IF NOT EXISTS payments (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   receipt_id UUID REFERENCES receipts(id) ON DELETE SET NULL,
@@ -148,26 +211,27 @@ CREATE TABLE IF NOT EXISTS apartment_monthly_payments (
   UNIQUE(apartment_id, month, year)
 );
 
--- Index for faster queries
-CREATE INDEX IF NOT EXISTS idx_apartment_monthly_payments_apartment ON apartment_monthly_payments(apartment_id);
-CREATE INDEX IF NOT EXISTS idx_apartment_monthly_payments_status ON apartment_monthly_payments(status);
-CREATE INDEX IF NOT EXISTS idx_apartment_monthly_payments_year_month ON apartment_monthly_payments(year, month);
-
--- Expenses table
+-- Expenses table (can be for business or committee)
 CREATE TABLE IF NOT EXISTS expenses (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
+  business_id UUID REFERENCES businesses(id) ON DELETE CASCADE,
+  committee_id UUID REFERENCES committees(id) ON DELETE CASCADE,
   amount DECIMAL(10, 2) NOT NULL,
   date DATE NOT NULL,
   description TEXT,
   category VARCHAR(100),
   contractor_id UUID,
   document_path VARCHAR(500),
+  vat_amount DECIMAL(10, 2) DEFAULT 0,
+  vat_rate DECIMAL(5, 2) DEFAULT 18.00,
+  supplier_tax_id VARCHAR(50),
+  invoice_number VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CHECK ((business_id IS NOT NULL AND committee_id IS NULL) OR (business_id IS NULL AND committee_id IS NOT NULL))
 );
 
--- Messages table
+-- Messages table (only for committees)
 CREATE TABLE IF NOT EXISTS messages (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -197,10 +261,11 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- CashFlow table
+-- CashFlow table (can be for business or committee)
 CREATE TABLE IF NOT EXISTS cash_flow (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
+  business_id UUID REFERENCES businesses(id) ON DELETE CASCADE,
+  committee_id UUID REFERENCES committees(id) ON DELETE CASCADE,
   date DATE NOT NULL,
   type VARCHAR(20) NOT NULL,
   amount DECIMAL(10, 2) NOT NULL,
@@ -209,10 +274,11 @@ CREATE TABLE IF NOT EXISTS cash_flow (
   related_receipt_id UUID REFERENCES receipts(id) ON DELETE SET NULL,
   related_expense_id UUID REFERENCES expenses(id) ON DELETE SET NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  CHECK (type IN ('income', 'expense'))
+  CHECK (type IN ('income', 'expense')),
+  CHECK ((business_id IS NOT NULL AND committee_id IS NULL) OR (business_id IS NULL AND committee_id IS NOT NULL))
 );
 
--- Budget table
+-- Budget table (only for committees)
 CREATE TABLE IF NOT EXISTS budget (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -225,7 +291,7 @@ CREATE TABLE IF NOT EXISTS budget (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Documents table
+-- Documents table (only for committees)
 CREATE TABLE IF NOT EXISTS documents (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -240,7 +306,7 @@ CREATE TABLE IF NOT EXISTS documents (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Contractors table
+-- Contractors table (only for committees)
 CREATE TABLE IF NOT EXISTS contractors (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -271,7 +337,7 @@ CREATE TABLE IF NOT EXISTS maintenance_requests (
   CHECK (priority IN ('low', 'normal', 'high', 'urgent'))
 );
 
--- Votes table
+-- Votes table (only for committees)
 CREATE TABLE IF NOT EXISTS votes (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -295,7 +361,7 @@ CREATE TABLE IF NOT EXISTS vote_responses (
   UNIQUE(vote_id, owner_id)
 );
 
--- Meetings table
+-- Meetings table (only for committees)
 CREATE TABLE IF NOT EXISTS meetings (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -334,7 +400,7 @@ CREATE TABLE IF NOT EXISTS payment_reminders (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Owner Inquiries table
+-- Owner Inquiries table (only for committees)
 CREATE TABLE IF NOT EXISTS owner_inquiries (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -367,7 +433,7 @@ CREATE TABLE IF NOT EXISTS inquiry_messages (
   CHECK (sender_type IN ('owner', 'committee'))
 );
 
--- Broadcast Messages table (הודעות שידור מהועד לכל הדיירים)
+-- Broadcast Messages table (only for committees)
 CREATE TABLE IF NOT EXISTS broadcast_messages (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -379,7 +445,7 @@ CREATE TABLE IF NOT EXISTS broadcast_messages (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Committee Inquiries table (פניות מהועד לדייר ספציפי)
+-- Committee Inquiries table (only for committees)
 CREATE TABLE IF NOT EXISTS committee_inquiries (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -395,7 +461,7 @@ CREATE TABLE IF NOT EXISTS committee_inquiries (
   CHECK (subject IN ('maintenance', 'cleaning', 'safety', 'neighbors', 'payments', 'parking', 'elevator', 'utilities', 'gardening', 'security', 'other'))
 );
 
--- Surveys/Votes table
+-- Surveys table (only for committees)
 CREATE TABLE IF NOT EXISTS surveys (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   committee_id UUID NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
@@ -422,7 +488,7 @@ CREATE TABLE IF NOT EXISTS survey_questions (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Survey Options table (for choice questions)
+-- Survey Options table
 CREATE TABLE IF NOT EXISTS survey_options (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   question_id UUID NOT NULL REFERENCES survey_questions(id) ON DELETE CASCADE,
@@ -436,7 +502,7 @@ CREATE TABLE IF NOT EXISTS survey_responses (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   survey_id UUID NOT NULL REFERENCES surveys(id) ON DELETE CASCADE,
   question_id UUID NOT NULL REFERENCES survey_questions(id) ON DELETE CASCADE,
-  owner_id UUID REFERENCES owners(id) ON DELETE SET NULL, -- NULL if anonymous
+  owner_id UUID REFERENCES owners(id) ON DELETE SET NULL,
   response_data JSONB NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -454,15 +520,186 @@ CREATE TABLE IF NOT EXISTS survey_participants (
   UNIQUE(survey_id, owner_id)
 );
 
+-- Document Series table (can be for business or committee)
+CREATE TABLE IF NOT EXISTS document_series (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  business_id UUID REFERENCES businesses(id) ON DELETE CASCADE,
+  committee_id UUID REFERENCES committees(id) ON DELETE CASCADE,
+  document_type VARCHAR(50) NOT NULL,
+  series_name VARCHAR(100) NOT NULL,
+  prefix VARCHAR(20),
+  current_number INTEGER NOT NULL DEFAULT 0,
+  start_number INTEGER NOT NULL DEFAULT 1,
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CHECK ((business_id IS NOT NULL AND committee_id IS NULL) OR (business_id IS NULL AND committee_id IS NOT NULL)),
+  CHECK (document_type IN ('receipt', 'invoice', 'invoice_receipt', 'credit_note', 'business_document'))
+);
+
+-- Customers table (only for businesses)
+CREATE TABLE IF NOT EXISTS customers (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  email VARCHAR(255),
+  phone VARCHAR(50),
+  id_number VARCHAR(50),
+  tax_id VARCHAR(50),
+  address TEXT,
+  city VARCHAR(100),
+  postal_code VARCHAR(20),
+  preferred_language VARCHAR(10) DEFAULT 'he',
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Invoices table (only for businesses)
+CREATE TABLE IF NOT EXISTS invoices (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  customer_id UUID REFERENCES customers(id) ON DELETE SET NULL,
+  number INTEGER NOT NULL,
+  date DATE NOT NULL,
+  due_date DATE,
+  amount DECIMAL(10, 2) NOT NULL,
+  vat_amount DECIMAL(10, 2) NOT NULL DEFAULT 0,
+  total_amount DECIMAL(10, 2) NOT NULL,
+  description TEXT,
+  status VARCHAR(50) DEFAULT 'draft',
+  payment_status VARCHAR(50) DEFAULT 'unpaid',
+  payment_method VARCHAR(50),
+  payment_date DATE,
+  payment_reference VARCHAR(255),
+  pdf_path VARCHAR(500),
+  digital_signature TEXT,
+  signature_public_key TEXT,
+  signature_algorithm VARCHAR(50),
+  signature_timestamp TIMESTAMP,
+  tax_details JSONB,
+  allocation_number VARCHAR(100),
+  series_id UUID REFERENCES document_series(id) ON DELETE SET NULL,
+  requires_allocation BOOLEAN DEFAULT false,
+  document_type VARCHAR(50),
+  cancelled_document_id UUID REFERENCES invoices(id) ON DELETE SET NULL,
+  is_cancellation BOOLEAN DEFAULT false,
+  cancellation_date DATE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(business_id, number),
+  CHECK (status IN ('draft', 'sent', 'paid', 'cancelled')),
+  CHECK (payment_status IN ('unpaid', 'partial', 'paid')),
+  CHECK ((is_cancellation = false AND amount > 0) OR (is_cancellation = true AND amount < 0))
+);
+
+-- Invoice Items table
+CREATE TABLE IF NOT EXISTS invoice_items (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  invoice_id UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+  description TEXT NOT NULL,
+  quantity DECIMAL(10, 2) NOT NULL DEFAULT 1,
+  unit_price DECIMAL(10, 2) NOT NULL,
+  vat_rate DECIMAL(5, 2) DEFAULT 18.00,
+  vat_amount DECIMAL(10, 2) NOT NULL,
+  total_amount DECIMAL(10, 2) NOT NULL,
+  sku VARCHAR(100),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- VAT Returns table (only for businesses)
+CREATE TABLE IF NOT EXISTS vat_returns (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  period_type VARCHAR(20) NOT NULL,
+  period_month INTEGER,
+  period_year INTEGER NOT NULL,
+  period_quarter INTEGER,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  total_sales DECIMAL(10, 2) NOT NULL DEFAULT 0,
+  total_vat_collected DECIMAL(10, 2) NOT NULL DEFAULT 0,
+  total_purchases DECIMAL(10, 2) NOT NULL DEFAULT 0,
+  total_vat_paid DECIMAL(10, 2) NOT NULL DEFAULT 0,
+  vat_owed DECIMAL(10, 2) NOT NULL DEFAULT 0,
+  status VARCHAR(50) DEFAULT 'draft',
+  submitted_date DATE,
+  tax_authority_reference VARCHAR(255),
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(business_id, period_type, period_month, period_year, period_quarter),
+  CHECK (period_type IN ('monthly', 'bi_monthly', 'quarterly')),
+  CHECK (status IN ('draft', 'submitted', 'approved', 'rejected'))
+);
+
+-- Allocation Numbers table (only for businesses)
+CREATE TABLE IF NOT EXISTS allocation_numbers (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  invoice_id UUID REFERENCES invoices(id) ON DELETE SET NULL,
+  allocation_number VARCHAR(100) NOT NULL UNIQUE,
+  issue_date DATE NOT NULL,
+  expiry_date DATE,
+  status VARCHAR(50) DEFAULT 'active',
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CHECK (status IN ('active', 'used', 'expired', 'cancelled'))
+);
+
+-- VAT Rates table
+CREATE TABLE IF NOT EXISTS vat_rates (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  rate DECIMAL(5, 2) NOT NULL UNIQUE,
+  description VARCHAR(255),
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Insert standard VAT rates
+INSERT INTO vat_rates (rate, description, is_active)
+VALUES 
+  (0.00, 'פטור ממע"מ', true),
+  (8.50, 'שיעור מע"מ מופחת', true),
+  (18.00, 'שיעור מע"מ רגיל', true)
+ON CONFLICT (rate) DO NOTHING;
+
+-- Products/Services table (only for businesses)
+CREATE TABLE IF NOT EXISTS products_services (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  description TEXT,
+  type VARCHAR(20) NOT NULL,
+  sku VARCHAR(100),
+  unit_price DECIMAL(10, 2) NOT NULL,
+  vat_rate DECIMAL(5, 2) DEFAULT 18.00,
+  unit VARCHAR(50) DEFAULT 'unit',
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CHECK (type IN ('product', 'service'))
+);
+
 -- Create indexes for better performance
+CREATE INDEX IF NOT EXISTS idx_users_current_business ON users(current_business_id);
+CREATE INDEX IF NOT EXISTS idx_users_current_committee ON users(current_committee_id);
+CREATE INDEX IF NOT EXISTS idx_businesses_admin ON businesses(admin_id);
+CREATE INDEX IF NOT EXISTS idx_committees_admin ON committees(admin_id);
 CREATE INDEX IF NOT EXISTS idx_buildings_committee ON buildings(committee_id);
 CREATE INDEX IF NOT EXISTS idx_apartments_building ON apartments(building_id);
 CREATE INDEX IF NOT EXISTS idx_apartments_owner ON apartments(owner_id);
 CREATE INDEX IF NOT EXISTS idx_apartments_tenant ON apartments(tenant_id);
 CREATE INDEX IF NOT EXISTS idx_receipts_apartment ON receipts(apartment_id);
+CREATE INDEX IF NOT EXISTS idx_receipts_business ON receipts(business_id);
+CREATE INDEX IF NOT EXISTS idx_receipts_committee ON receipts(committee_id);
 CREATE INDEX IF NOT EXISTS idx_receipts_number ON receipts(number);
 CREATE INDEX IF NOT EXISTS idx_payments_receipt ON payments(receipt_id);
 CREATE INDEX IF NOT EXISTS idx_payments_apartment ON payments(apartment_id);
+CREATE INDEX IF NOT EXISTS idx_expenses_business ON expenses(business_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_committee ON expenses(committee_id);
 CREATE INDEX IF NOT EXISTS idx_messages_committee ON messages(committee_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_owner ON notifications(owner_id);
@@ -487,13 +724,32 @@ CREATE INDEX IF NOT EXISTS idx_survey_responses_question ON survey_responses(que
 CREATE INDEX IF NOT EXISTS idx_survey_responses_owner ON survey_responses(owner_id);
 CREATE INDEX IF NOT EXISTS idx_survey_participants_survey ON survey_participants(survey_id);
 CREATE INDEX IF NOT EXISTS idx_survey_participants_owner ON survey_participants(owner_id);
+CREATE INDEX IF NOT EXISTS idx_cashflow_business ON cash_flow(business_id);
 CREATE INDEX IF NOT EXISTS idx_cashflow_committee ON cash_flow(committee_id);
 CREATE INDEX IF NOT EXISTS idx_cashflow_date ON cash_flow(date);
 CREATE INDEX IF NOT EXISTS idx_audit_log_user ON audit_log(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_document_series_business ON document_series(business_id);
+CREATE INDEX IF NOT EXISTS idx_document_series_committee ON document_series(committee_id);
+CREATE INDEX IF NOT EXISTS idx_document_series_type ON document_series(document_type);
+CREATE INDEX IF NOT EXISTS idx_customers_business ON customers(business_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_business ON invoices(business_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_customer ON invoices(customer_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(business_id, number);
+CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice ON invoice_items(invoice_id);
+CREATE INDEX IF NOT EXISTS idx_vat_returns_business ON vat_returns(business_id);
+CREATE INDEX IF NOT EXISTS idx_vat_returns_period ON vat_returns(period_year, period_month, period_quarter);
+CREATE INDEX IF NOT EXISTS idx_allocation_numbers_business ON allocation_numbers(business_id);
+CREATE INDEX IF NOT EXISTS idx_allocation_numbers_invoice ON allocation_numbers(invoice_id);
+CREATE INDEX IF NOT EXISTS idx_products_services_business ON products_services(business_id);
+CREATE INDEX IF NOT EXISTS idx_receipts_customer ON receipts(customer_id);
+CREATE INDEX IF NOT EXISTS idx_receipts_series ON receipts(series_id);
 
 -- Create sequence for receipt numbers
 CREATE SEQUENCE IF NOT EXISTS receipt_number_seq START 1;
+
+-- Create sequence for invoice numbers
+CREATE SEQUENCE IF NOT EXISTS invoice_number_seq START 1;
 
 -- Function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -508,7 +764,16 @@ $$ language 'plpgsql';
 CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+CREATE TRIGGER update_businesses_updated_at BEFORE UPDATE ON businesses
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_user_businesses_updated_at BEFORE UPDATE ON user_businesses
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 CREATE TRIGGER update_committees_updated_at BEFORE UPDATE ON committees
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_user_committees_updated_at BEFORE UPDATE ON user_committees
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_buildings_updated_at BEFORE UPDATE ON buildings
@@ -559,3 +824,26 @@ CREATE TRIGGER update_surveys_updated_at BEFORE UPDATE ON surveys
 CREATE TRIGGER update_survey_responses_updated_at BEFORE UPDATE ON survey_responses
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+CREATE TRIGGER update_document_series_updated_at BEFORE UPDATE ON document_series
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_customers_updated_at BEFORE UPDATE ON customers
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_invoices_updated_at BEFORE UPDATE ON invoices
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_invoice_items_updated_at BEFORE UPDATE ON invoice_items
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_vat_returns_updated_at BEFORE UPDATE ON vat_returns
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_allocation_numbers_updated_at BEFORE UPDATE ON allocation_numbers
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_products_services_updated_at BEFORE UPDATE ON products_services
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_vat_rates_updated_at BEFORE UPDATE ON vat_rates
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

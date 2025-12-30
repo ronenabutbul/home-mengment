@@ -7,7 +7,15 @@ const connectionString = process.env.DATABASE_URL ||
 
 const pool = new Pool({
   connectionString,
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  max: 20,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 2000,
+});
+
+// Handle pool errors
+pool.on('error', (err) => {
+  console.error('Unexpected error on idle client', err);
 });
 
 export const dataProvider = new PostgresDataProvider(pool);
@@ -15,6 +23,7 @@ export const dataProvider = new PostgresDataProvider(pool);
 remult.dataProvider = dataProvider;
 
 export { pool };
+
 
 
 

@@ -1,4 +1,4 @@
-export { User, UserRole } from './User';
+export { User } from './User';
 export { Committee } from './Committee';
 export { Building } from './Building';
 export { Owner } from './Owner';
@@ -28,5 +28,13 @@ export { SurveyQuestion, QuestionType } from './SurveyQuestion';
 export { SurveyOption } from './SurveyOption';
 export { SurveyResponse } from './SurveyResponse';
 export { SurveyParticipant } from './SurveyParticipant';
+export { DocumentSeries, DocumentType } from './DocumentSeries';
+export { Customer } from './Customer';
+export { Invoice, InvoiceStatus, InvoicePaymentStatus } from './Invoice';
+export { InvoiceReceipt } from './InvoiceReceipt';
+export { InvoiceItem } from './InvoiceItem';
+export { VATReturn, VATReturnStatus } from './VATReturn';
+export { AllocationNumber, AllocationStatus } from './AllocationNumber';
+export { ProductService } from './ProductService';
 
 

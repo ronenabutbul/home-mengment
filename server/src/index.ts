@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -44,8 +45,8 @@ app.use(remultExpress({
       const user = {
         id: userPayload.userData.id,
         name: userPayload.userData.email,
-        roles: [userPayload.userData.role],
-        committeeId: userPayload.userData.committeeId
+        currentBusinessId: userPayload.userData.currentBusinessId,
+        currentCommitteeId: userPayload.userData.currentCommitteeId
       };
       return user;
     }
@@ -54,8 +55,8 @@ app.use(remultExpress({
     const user = {
       id: userPayload.userId,
       name: userPayload.email,
-      roles: [userPayload.role],
-      committeeId: undefined
+      currentBusinessId: undefined,
+      currentCommitteeId: undefined
     };
     return user;
   }
@@ -64,9 +65,13 @@ app.use(remultExpress({
 // Auth routes
 app.use('/api/auth', authRoutes);
 
-// Receipt routes
-import receiptRoutes from './api/receipt.routes';
-app.use('/api/receipts', receiptRoutes);
+// User routes
+import userRoutes from './api/user.routes';
+app.use('/api/user', userRoutes);
+
+// Receipt routes (for committees - building committee receipts)
+import receiptsRoutes from './api/receipts.routes';
+app.use('/api/receipts', receiptsRoutes);
 
 // Payment routes
 import paymentRoutes from './api/payment.routes';
@@ -78,9 +83,7 @@ app.use('/api/tax-compliance', taxComplianceRoutes);
 
 // Committee routes
 import committeeRoutes from './api/committee.routes';
-import receiptsRoutes from './api/receipts.routes';
 app.use('/api/committee', committeeRoutes);
-app.use('/api/receipts', receiptsRoutes);
 
 // Digital signature routes
 import digitalSignatureRoutes from './api/digital-signature.routes';
@@ -98,6 +101,30 @@ app.use('/api/owner/surveys', surveysRoutes);
 // Owner routes (for profile updates)
 import ownerRoutes from './api/owner.routes';
 app.use('/api/owners', ownerRoutes);
+
+// VAT rates routes
+import vatRatesRoutes from './api/vat-rates.routes';
+app.use('/api/vat-rates', vatRatesRoutes);
+
+// Business routes
+import businessRoutes from './api/business.routes';
+app.use('/api/business', businessRoutes);
+
+// Document series routes
+import documentSeriesRoutes from './api/document-series.routes';
+app.use('/api/document-series', documentSeriesRoutes);
+
+// Allocation numbers routes
+import allocationNumbersRoutes from './api/allocation-numbers.routes';
+app.use('/api/allocation-numbers', allocationNumbersRoutes);
+
+// Invoice routes
+import invoiceRoutes from './api/invoice.routes';
+app.use('/api/invoices', invoiceRoutes);
+
+// VAT routes
+import vatRoutes from './api/vat.routes';
+app.use('/api/vat', vatRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

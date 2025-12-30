@@ -41,7 +41,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
     try {
       // Try with UUID cast (users.id is UUID type)
       userResult = await pool.query(
-        'SELECT id, email, role, committee_id, is_active FROM users WHERE id = $1::uuid',
+        'SELECT id, email, current_business_id, current_committee_id, is_active FROM users WHERE id = $1::uuid',
         [payload.userId]
       );
     } catch (queryError: any) {
@@ -49,7 +49,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
       // Try direct comparison (pg driver might auto-convert)
       try {
         userResult = await pool.query(
-          'SELECT id, email, role, committee_id, is_active FROM users WHERE id = $1',
+          'SELECT id, email, current_business_id, current_committee_id, is_active FROM users WHERE id = $1',
           [payload.userId]
         );
       } catch (queryError2: any) {
@@ -57,7 +57,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
         // Try with text comparison as last resort
         try {
           userResult = await pool.query(
-            'SELECT id, email, role, committee_id, is_active FROM users WHERE id::text = $1',
+            'SELECT id, email, current_business_id, current_committee_id, is_active FROM users WHERE id::text = $1',
             [payload.userId]
           );
         } catch (queryError3: any) {
@@ -68,12 +68,14 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
     }
     
     if (userResult.rows.length === 0) {
+      console.error('[auth.middleware] User not found for userId:', payload.userId);
       return res.status(401).json({ error: 'User not found' });
     }
     
     const user = userResult.rows[0];
     
     if (!user.is_active) {
+      console.error('[auth.middleware] User is inactive:', payload.userId);
       return res.status(401).json({ error: 'User is inactive' });
     }
 
@@ -84,8 +86,8 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
       userData: {
         id: user.id,
         email: user.email,
-        role: user.role,
-        committeeId: user.committee_id
+        currentBusinessId: user.current_business_id,
+        currentCommitteeId: user.current_committee_id
       }
     };
 
@@ -99,8 +101,18 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
       name: error.name,
       detail: error.detail
     });
-    res.status(500).json({ 
-      error: 'Authentication failed', 
+    
+    // If it's a database query error, return 500
+    // Otherwise, return 401 for authentication errors
+    const isDatabaseError = error.code && (
+      error.code.startsWith('2') || // PostgreSQL error codes start with 2
+      error.code === 'ECONNREFUSED' ||
+      error.code === 'ETIMEDOUT'
+    );
+    
+    const statusCode = isDatabaseError ? 500 : 401;
+    res.status(statusCode).json({ 
+      error: isDatabaseError ? 'Database connection error' : 'Authentication failed', 
       details: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
@@ -115,7 +127,7 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
         // Fetch user data from database to include committeeId
         try {
           const userResult = await pool.query(
-            'SELECT id, email, role, committee_id, is_active FROM users WHERE id = $1',
+            'SELECT id, email, current_business_id, current_committee_id, is_active FROM users WHERE id = $1',
             [payload.userId]
           );
           
@@ -126,8 +138,8 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
               userData: {
                 id: user.id,
                 email: user.email,
-                role: user.role,
-                committeeId: user.committee_id
+                currentBusinessId: user.current_business_id,
+                currentCommitteeId: user.current_committee_id
               }
             };
           } else {

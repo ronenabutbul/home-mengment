@@ -2,64 +2,76 @@ import { Entity, Fields, Relations, IdEntity, Validators, EntityFilter } from 'r
 import { Apartment } from './Apartment';
 import { Payment } from './Payment';
 import { ReceiptItem } from './ReceiptItem';
-import { isTreasurer, isCommitteeMember, isOwner, isAdmin, getUserCommitteeId } from '../utils/authorization';
+import { Business } from './Business';
+import { isTreasurer, isCommitteeMember, isOwner, isAdmin, getUserCommitteeId, getUserBusinessId, isBusinessMember } from '../utils/authorization';
 import { pool } from '../remult.config';
 
 @Entity<Receipt>('receipts', {
   allowApiRead: (receipt, c) => {
-    if (isTreasurer() || isAdmin()) return true;
-    if (isCommitteeMember()) {
-      // For getAll requests (receipt is undefined), allow and let apiPrefilter handle filtering
-      if (!receipt) return true;
-      // For getById requests, we'll check in apiPrefilter or allowApiRead
-      return true;
+    if (isAdmin()) return true;
+    if (!receipt) return true;
+    
+    // Check if receipt belongs to business
+    if (receipt.businessId) {
+      return isBusinessMember(receipt.businessId);
     }
-    // Owners can read receipts for apartments where they are the tenant (resident)
-    if (isOwner() && (receipt?.apartment?.tenantId === c.user?.ownerId || receipt?.apartment?.ownerId === c.user?.ownerId)) return true;
+    
+    // Check if receipt belongs to committee
+    if (receipt.committeeId) {
+      if (isTreasurer() || isCommitteeMember()) return true;
+      // Owners can read receipts for apartments where they are the tenant (resident)
+      if (isOwner() && (receipt?.apartment?.tenantId === c.user?.ownerId || receipt?.apartment?.ownerId === c.user?.ownerId)) return true;
+    }
+    
     return false;
   },
-  allowApiInsert: () => isTreasurer() || isAdmin() || isCommitteeMember(),
+  allowApiInsert: () => isTreasurer() || isAdmin() || isCommitteeMember() || isBusinessMember(''),
   allowApiUpdate: () => isTreasurer() || isAdmin(),
   allowApiDelete: () => isAdmin(),
   apiPrefilter: async () => {
-    // Filter receipts by user's committeeId through apartment->building relation (unless admin)
+    if (isAdmin()) {
+      return {};
+    }
+    
+    const userBusinessId = getUserBusinessId();
     const userCommitteeId = getUserCommitteeId();
-    if (isAdmin() || !userCommitteeId) {
-      return {}; // No filter for admin or users without committee
+    
+    // If user has business, filter by business_id
+    if (userBusinessId) {
+      return { businessId: userBusinessId } as EntityFilter<Receipt>;
     }
     
-    // Get all buildings for this committee
-    const buildingResult = await pool.query(
-      'SELECT id FROM buildings WHERE committee_id = $1',
-      [userCommitteeId]
-    );
-    const buildingIds = buildingResult.rows.map((row: any) => row.id);
-    
-    if (buildingIds.length === 0) {
-      // No buildings, return filter that matches nothing
-      return { apartmentId: '00000000-0000-0000-0000-000000000000' } as EntityFilter<Receipt>;
+    // If user has committee, filter by committee_id through apartments
+    if (userCommitteeId) {
+      // Get all buildings for this committee
+      const buildingResult = await pool.query(
+        'SELECT id FROM buildings WHERE committee_id = $1',
+        [userCommitteeId]
+      );
+      const buildingIds = buildingResult.rows.map((row: any) => row.id);
+      
+      if (buildingIds.length === 0) {
+        return { apartmentId: '00000000-0000-0000-0000-000000000000' } as EntityFilter<Receipt>;
+      }
+      
+      // Get all apartments for these buildings
+      const apartmentResult = await pool.query(
+        'SELECT id FROM apartments WHERE building_id = ANY($1::uuid[])',
+        [buildingIds]
+      );
+      const apartmentIds = apartmentResult.rows.map((row: any) => row.id);
+      
+      if (apartmentIds.length === 0) {
+        return { apartmentId: '00000000-0000-0000-0000-000000000000' } as EntityFilter<Receipt>;
+      }
+      
+      if (apartmentIds.length === 1) {
+        return { apartmentId: apartmentIds[0] } as EntityFilter<Receipt>;
+      }
+      
+      return {};
     }
     
-    // Get all apartments for these buildings
-    const apartmentResult = await pool.query(
-      'SELECT id FROM apartments WHERE building_id = ANY($1::uuid[])',
-      [buildingIds]
-    );
-    const apartmentIds = apartmentResult.rows.map((row: any) => row.id);
-    
-    if (apartmentIds.length === 0) {
-      // No apartments, return filter that matches nothing
-      return { apartmentId: '00000000-0000-0000-0000-000000000000' } as EntityFilter<Receipt>;
-    }
-    
-    // For single apartment, use it directly
-    if (apartmentIds.length === 1) {
-      return { apartmentId: apartmentIds[0] } as EntityFilter<Receipt>;
-    }
-    
-    // For multiple apartments, Remult doesn't support $in in apiPrefilter directly
-    // We'll return empty filter and let allowApiRead handle the filtering
-    // This is a limitation - ideally we'd use $in or a custom endpoint
     return {};
   }
 })
@@ -67,8 +79,23 @@ export class Receipt extends IdEntity {
   @Fields.number({ validate: Validators.required })
   number = 0;
 
-  @Fields.uuid({ validate: Validators.required })
-  apartmentId = '';
+  @Fields.uuid({ allowNull: true })
+  apartmentId?: string;
+
+  @Fields.uuid({ allowNull: true, dbName: 'customer_id' })
+  customerId?: string;
+
+  @Fields.uuid({ allowNull: true, dbName: 'business_id' })
+  businessId?: string;
+
+  @Fields.uuid({ allowNull: true, dbName: 'committee_id' })
+  committeeId?: string;
+
+  @Fields.uuid({ allowNull: true, dbName: 'series_id' })
+  seriesId?: string;
+
+  @Fields.string({ allowNull: true, dbName: 'document_type' })
+  documentType?: string;
 
   @Fields.number({ validate: Validators.required, validate: (r) => r.amount > 0 })
   amount = 0;
@@ -145,6 +172,9 @@ export class Receipt extends IdEntity {
 
   @Relations.toOne<Receipt, Apartment>(() => Apartment, 'apartmentId')
   apartment?: Apartment;
+
+  @Relations.toOne<Receipt, Business>(() => Business, 'businessId')
+  business?: Business;
 
   @Relations.toMany<Receipt, Payment>(() => Payment, 'receiptId')
   payments?: Payment[];

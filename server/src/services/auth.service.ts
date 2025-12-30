@@ -1,4 +1,4 @@
-import { User, UserRole } from '../entities/User';
+import { User } from '../entities/User';
 import { hashPassword, comparePassword, generateRandomPassword } from '../utils/password';
 import { generateToken, JWTPayload } from '../utils/jwt';
 import { generateOTP, storeOTP, verifyOTP } from '../utils/otp';
@@ -16,8 +16,9 @@ export interface LoginResponse {
   user: {
     id: string;
     email: string;
-    role: UserRole;
     language: string;
+    currentBusinessId?: string;
+    currentCommitteeId?: string;
   };
 }
 
@@ -31,7 +32,11 @@ export interface OTPVerification {
 }
 
 export class AuthService {
-  async register(email: string, password: string, role: UserRole = UserRole.Owner): Promise<User> {
+  async register(
+    email: string, 
+    password: string, 
+    role?: string
+  ): Promise<User> {
     try {
       // Check if user exists using SQL
       const existingResult = await pool.query(
@@ -46,29 +51,42 @@ export class AuthService {
       // Hash password
       const passwordHash = await hashPassword(password);
 
-      // Create user directly via SQL to bypass Remult authorization
-      const result = await pool.query(
-        `INSERT INTO users (email, password_hash, role, is_active, language, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-         RETURNING id, email, role, owner_id, committee_id, language, is_active, created_at, updated_at`,
-        [email, passwordHash, role || UserRole.Owner, true, 'he']
-      );
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
 
-      const row = result.rows[0];
-      
-      // Create a User instance manually
-      const user = new User();
-      user.id = row.id;
-      user.email = row.email;
-      user.role = row.role as UserRole;
-      user.ownerId = row.owner_id || undefined;
-      user.committeeId = row.committee_id || undefined;
-      user.language = row.language;
-      user.isActive = row.is_active;
-      user.createdAt = new Date(row.created_at);
-      user.updatedAt = new Date(row.updated_at);
+        // Create user directly via SQL to bypass Remult authorization
+        // No committee or business is created during registration - it will be created during setup
+        const userResult = await client.query(
+          `INSERT INTO users (email, password_hash, is_active, language, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+           RETURNING id, email, owner_id, current_business_id, current_committee_id, language, is_active, created_at, updated_at`,
+          [email, passwordHash, true, 'he']
+        );
 
-      return user;
+        await client.query('COMMIT');
+
+        const updatedRow = userResult.rows[0];
+        
+        // Create a User instance manually
+        const user = new User();
+        user.id = updatedRow.id;
+        user.email = updatedRow.email;
+        user.ownerId = updatedRow.owner_id || undefined;
+        user.currentBusinessId = updatedRow.current_business_id || undefined;
+        user.currentCommitteeId = updatedRow.current_committee_id || undefined;
+        user.language = updatedRow.language;
+        user.isActive = updatedRow.is_active;
+        user.createdAt = new Date(updatedRow.created_at);
+        user.updatedAt = new Date(updatedRow.updated_at);
+
+        return user;
+      } catch (error: any) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
     } catch (error: any) {
       console.error('AuthService.register error:', error);
       if (error.code === '23505') { // Unique violation
@@ -82,6 +100,10 @@ export class AuthService {
     try {
       console.log('[auth.service] Login attempt for email:', credentials.email);
       
+      if (!credentials || !credentials.email || !credentials.password) {
+        throw new Error('Email and password are required');
+      }
+      
       if (!pool) {
         console.error('[auth.service] Database pool is not available');
         throw new Error('Database connection error');
@@ -89,23 +111,54 @@ export class AuthService {
 
       // Test database connection
       try {
-        await pool.query('SELECT 1');
-        console.log('[auth.service] Database connection test successful');
+        const testResult = await pool.query('SELECT 1 as test');
+        console.log('[auth.service] Database connection test successful, result:', testResult.rows);
       } catch (dbTestError: any) {
         console.error('[auth.service] Database connection test failed:', dbTestError.message);
-        throw new Error('Database connection error');
+        console.error('[auth.service] Database connection test error stack:', dbTestError.stack);
+        console.error('[auth.service] Database connection test error details:', {
+          code: dbTestError.code,
+          name: dbTestError.name,
+          detail: dbTestError.detail,
+          constraint: dbTestError.constraint,
+          table: dbTestError.table
+        });
+        const dbError = new Error(`Database connection error: ${dbTestError.message}`);
+        (dbError as any).code = dbTestError.code;
+        throw dbError;
       }
 
       // Find user using SQL
-      const result = await pool.query(
-        'SELECT id, email, password_hash, role, language, is_active FROM users WHERE email = $1',
-        [credentials.email]
-      );
-      console.log('[auth.service] Query result:', result.rows.length, 'rows');
+      let result;
+      try {
+        result = await pool.query(
+          'SELECT id, email, password_hash, current_business_id, current_committee_id, language, is_active FROM users WHERE email = $1',
+          [credentials.email]
+        );
+        console.log('[auth.service] Query result:', result.rows.length, 'rows');
+      } catch (queryError: any) {
+        console.error('[auth.service] Query error:', queryError.message);
+        console.error('[auth.service] Query error stack:', queryError.stack);
+        console.error('[auth.service] Query error details:', {
+          code: queryError.code,
+          name: queryError.name,
+          detail: queryError.detail,
+          constraint: queryError.constraint,
+          table: queryError.table
+        });
+        // Re-throw the original error with more details
+        const dbError = new Error(`Database query error: ${queryError.message}`);
+        (dbError as any).originalError = queryError;
+        (dbError as any).code = queryError.code;
+        throw dbError;
+      }
 
       if (result.rows.length === 0) {
         console.log('[auth.service] User not found');
-        throw new Error('Invalid credentials');
+        // Return 401 for user not found (authentication error, not server error)
+        const notFoundError = new Error('Invalid credentials');
+        (notFoundError as any).statusCode = 401;
+        throw notFoundError;
       }
 
       const row = result.rows[0];
@@ -122,18 +175,33 @@ export class AuthService {
       }
 
       console.log('[auth.service] Comparing password');
-      const isValid = await comparePassword(credentials.password, row.password_hash);
+      let isValid: boolean;
+      try {
+        isValid = await comparePassword(credentials.password, row.password_hash);
+      } catch (compareError: any) {
+        console.error('[auth.service] Password comparison error:', compareError.message);
+        console.error('[auth.service] Password comparison error stack:', compareError.stack);
+        throw new Error('Password verification failed');
+      }
+      
       if (!isValid) {
         console.log('[auth.service] Invalid password');
         throw new Error('Invalid credentials');
       }
 
       console.log('[auth.service] Password valid, generating token');
-      const token = generateToken({
-        userId: row.id,
-        email: row.email,
-        role: row.role
-      });
+      let token: string;
+      try {
+        token = generateToken({
+          userId: row.id,
+          email: row.email,
+          role: 'User' // Default role for backward compatibility
+        });
+      } catch (tokenError: any) {
+        console.error('[auth.service] Token generation error:', tokenError.message);
+        console.error('[auth.service] Token generation error stack:', tokenError.stack);
+        throw new Error('Token generation failed');
+      }
 
       console.log('[auth.service] Login successful');
       return {
@@ -141,8 +209,9 @@ export class AuthService {
         user: {
           id: row.id,
           email: row.email,
-          role: row.role as UserRole,
-          language: row.language
+          language: row.language || 'he',
+          currentBusinessId: row.current_business_id,
+          currentCommitteeId: row.current_committee_id
         }
       };
     } catch (error: any) {
@@ -160,7 +229,20 @@ export class AuthService {
         throw new Error('Database connection error. Please try again later.');
       }
       
-      throw error;
+      // If it's already a user-friendly error, re-throw it
+      if (error.message && (
+        error.message.includes('Invalid credentials') ||
+        error.message.includes('required') ||
+        error.message.includes('Database connection error') ||
+        error.message.includes('Password verification failed') ||
+        error.message.includes('Token generation failed') ||
+        error.message.includes('Database query error')
+      )) {
+        throw error;
+      }
+      
+      // For unexpected errors, wrap them
+      throw new Error(error.message || 'Login failed');
     }
   }
 
@@ -190,7 +272,7 @@ export class AuthService {
 
     // Find user using SQL
     const result = await pool.query(
-      'SELECT id, email, role, language, is_active FROM users WHERE email = $1',
+      'SELECT id, email, current_business_id, current_committee_id, language, is_active FROM users WHERE email = $1',
       [verification.email]
     );
 
@@ -203,7 +285,7 @@ export class AuthService {
     const token = generateToken({
       userId: row.id,
       email: row.email,
-      role: row.role
+      role: 'User' // Default role for backward compatibility
     });
 
     return {
@@ -211,8 +293,9 @@ export class AuthService {
       user: {
         id: row.id,
         email: row.email,
-        role: row.role as UserRole,
-        language: row.language
+        language: row.language,
+        currentBusinessId: row.current_business_id,
+        currentCommitteeId: row.current_committee_id
       }
     };
   }

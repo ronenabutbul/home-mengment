@@ -124,7 +124,7 @@ export const Receipts = observer(() => {
                 }
               }}
             >
-              {t('receipts.download', 'הורד PDF')}
+              {t('receipts.downloadPDF', 'הורד PDF')}
             </Button>
           )}
         </Space>
@@ -136,7 +136,7 @@ export const Receipts = observer(() => {
     <Layout>
       <PageContainer>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <Title level={2} style={{ margin: 0 }}>{t('receipts.title')}</Title>
+          <Title level={2} style={{ margin: 0 }}>{t('receipts.title', 'ניהול קבלות')}</Title>
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -148,7 +148,7 @@ export const Receipts = observer(() => {
         
         <Space direction="vertical" size="large" style={{ width: '100%' }}>
           <Input
-            placeholder={t('receipts.filterByApartment')}
+            placeholder={t('receipts.filterByApartment', 'סינון לפי דירה')}
             value={apartmentId}
             onChange={(e) => setApartmentId(e.target.value)}
             style={{ maxWidth: 300 }}

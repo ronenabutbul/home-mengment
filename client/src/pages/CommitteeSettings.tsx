@@ -23,6 +23,8 @@ import {
   HomeOutlined,
   PlusOutlined
 } from '@ant-design/icons';
+import { BusinessTypeSelector } from '../components/BusinessTypeSelector';
+import { VATRateSelector } from '../components/VATRateSelector';
 import { useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { committeeStore } from '../stores/Committees/committee.store';
@@ -88,6 +90,11 @@ export const CommitteeSettings = observer(() => {
               bankAccountNumber: committee.bankAccountNumber,
               bankBranch: committee.bankBranch,
               retroactiveMonths: committee.retroactiveMonths,
+              businessType: committee.businessType || 'building_committee',
+              businessName: committee.businessName,
+              businessAddress: committee.businessAddress,
+              vatRate: committee.vatRate,
+              vatReportingPeriod: committee.vatReportingPeriod,
             });
             try {
               await buildingStore.loadBuildings(committeeId);
@@ -229,6 +236,15 @@ export const CommitteeSettings = observer(() => {
           <Row gutter={16}>
             <Col xs={24} sm={12}>
               <Form.Item
+                name="businessType"
+                label={t('business.businessType', 'סוג עסק')}
+                rules={[{ required: true }]}
+              >
+                <BusinessTypeSelector />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
                 name="taxId"
                 label={t('committee.taxId', 'מספר עוסק מורשה/ח.פ.')}
               >
@@ -236,6 +252,55 @@ export const CommitteeSettings = observer(() => {
               </Form.Item>
             </Col>
           </Row>
+
+          <Form.Item
+            noStyle
+            shouldUpdate={(prevValues, currentValues) => prevValues.businessType !== currentValues.businessType}
+          >
+            {({ getFieldValue }) => {
+              const businessType = getFieldValue('businessType');
+              if (businessType === 'authorized_dealer' || businessType === 'exempt_dealer') {
+                return (
+                  <>
+                    <SectionTitle level={4}>{t('business.businessDetails', 'פרטי עסק')}</SectionTitle>
+                    <Row gutter={16}>
+                      <Col xs={24}>
+                        <Form.Item name="businessName" label={t('business.businessName', 'שם העסק')}>
+                          <Input />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                    <Row gutter={16}>
+                      <Col xs={24}>
+                        <Form.Item name="businessAddress" label={t('business.businessAddress', 'כתובת העסק')}>
+                          <Input.TextArea />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                    {businessType === 'authorized_dealer' && (
+                      <Row gutter={16}>
+                        <Col xs={24} sm={12}>
+                          <Form.Item name="vatRate" label={t('business.vatRate', 'שיעור מע"מ')}>
+                            <VATRateSelector />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={12}>
+                          <Form.Item name="vatReportingPeriod" label={t('business.vatReportingPeriod', 'תקופת דיווח מע"מ')}>
+                            <Select>
+                              <Select.Option value="monthly">{t('vat.monthly', 'חודשי')}</Select.Option>
+                              <Select.Option value="bi_monthly">{t('vat.biMonthly', 'דו-חודשי')}</Select.Option>
+                              <Select.Option value="quarterly">{t('vat.quarterly', 'רבעוני')}</Select.Option>
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                    )}
+                  </>
+                );
+              }
+              return null;
+            }}
+          </Form.Item>
 
           <SectionTitle level={4}>
             {t('committee.contactInfo', 'פרטי קשר')}

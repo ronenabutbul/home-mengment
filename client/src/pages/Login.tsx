@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { observer } from 'mobx-react-lite';
 import { Form, Input, Button, Checkbox, Card, Typography, Space, App } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
@@ -29,11 +29,15 @@ const LoginCard = styled(Card)`
 
 export const Login = observer(() => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const { message } = App.useApp();
   const [form] = Form.useForm();
   const [useOTP, setUseOTP] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
+
+  const redirectTo = searchParams.get('redirect');
+  const businessType = searchParams.get('businessType');
 
   const handleLogin = async (values: any) => {
     try {
@@ -45,15 +49,27 @@ export const Login = observer(() => {
         } else {
           await userStore.verifyOTP(values.email, values.otpCode);
           message.success(t('common.success'));
-          navigate('/dashboard');
+          handleRedirect();
         }
       } else {
         await userStore.login(values.email, values.password);
         message.success(t('common.success'));
-        navigate('/dashboard');
+        handleRedirect();
       }
     } catch (error: any) {
       message.error(error.message || t('common.error'));
+    }
+  };
+
+  const handleRedirect = () => {
+    if (redirectTo === 'business-setup') {
+      // Store businessType in localStorage if provided
+      if (businessType) {
+        localStorage.setItem('pendingBusinessType', businessType);
+      }
+      navigate('/business/setup');
+    } else {
+      navigate('/home');
     }
   };
 

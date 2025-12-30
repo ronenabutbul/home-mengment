@@ -5,6 +5,7 @@ import { generateInviteCode } from '../utils/invite-code';
 import { fileUploadService, OwnerData } from '../services/file-upload.service';
 import { monthlyPaymentService } from '../services/monthly-payment.service';
 import { receiptService } from '../services/receipt.service';
+import { fileStorageService } from '../services/file-storage.service';
 import multer from 'multer';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -121,11 +122,12 @@ router.post('/setup', authMiddleware, async (req, res) => {
 
       // Create committee
       const committeeResult = await client.query(
-        `INSERT INTO committees (name, address, contact_name, contact_phone, contact_email, 
+        `INSERT INTO committees (admin_id, name, address, contact_name, contact_phone, contact_email, 
          bank_name, bank_account_number, bank_branch, invite_code, is_active, retroactive_months, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
          RETURNING id`,
         [
+          userId,
           setupData.committee.name,
           setupData.committee.address || null,
           setupData.committee.contactName || null,
@@ -142,11 +144,28 @@ router.post('/setup', authMiddleware, async (req, res) => {
 
       const committeeId = committeeResult.rows[0].id;
 
-      // Link user to committee
+      // Link user to committee in user_committees table (many-to-many) as Admin
       await client.query(
-        'UPDATE users SET committee_id = $1 WHERE id = $2',
+        `INSERT INTO user_committees (user_id, committee_id, role, is_active)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (user_id, committee_id) DO UPDATE SET is_active = true, role = $3, updated_at = CURRENT_TIMESTAMP`,
+        [userId, committeeId, 'Admin', true]
+      );
+
+      // Update current_committee_id in users table
+      await client.query(
+        'UPDATE users SET current_committee_id = $1 WHERE id = $2',
         [committeeId, userId]
       );
+
+      // Create committee directories for file storage
+      try {
+        await fileStorageService.ensureCommitteeDirectories(committeeId);
+        console.log(`Created directories for committee ${committeeId}`);
+      } catch (dirError: any) {
+        console.error('Error creating committee directories:', dirError);
+        // Don't fail committee creation if directory creation fails
+      }
 
       // Create buildings
       const buildingIds: string[] = [];
@@ -273,7 +292,15 @@ router.post('/join', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Committee is not active' });
     }
 
-    // Update user to link to committee
+    // Link user to committee in user_committees table (many-to-many)
+    await pool.query(
+      `INSERT INTO user_committees (user_id, committee_id, role, is_active)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (user_id, committee_id) DO UPDATE SET is_active = true, updated_at = CURRENT_TIMESTAMP`,
+      [userId, committee.id, role || 'CommitteeMember', true]
+    );
+
+    // Update committee_id in users table (for backward compatibility)
     await pool.query(
       'UPDATE users SET committee_id = $1 WHERE id = $2',
       [committee.id, userId]
@@ -430,7 +457,7 @@ router.get('/buildings', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -438,7 +465,7 @@ router.get('/buildings', authMiddleware, async (req, res) => {
       return res.json([]);
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Get all buildings for this committee
     const buildingsResult = await pool.query(
@@ -478,7 +505,7 @@ router.get('/apartments', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -486,7 +513,7 @@ router.get('/apartments', authMiddleware, async (req, res) => {
       return res.json([]);
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Get all buildings for this committee
     const buildingsResult = await pool.query(
@@ -541,7 +568,7 @@ router.get('/users', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -549,7 +576,7 @@ router.get('/users', authMiddleware, async (req, res) => {
       return res.json([]);
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Get all users in this committee (Owner, CommitteeMember, Treasurer)
     // Include name from owners table if available
@@ -591,7 +618,7 @@ router.post('/owners', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -599,7 +626,7 @@ router.post('/owners', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'User not associated with a committee' });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     const { name, email, phone, idNumber, apartmentId, password, sendCredentials, userId: existingUserId, propertyOwnerData } = req.body;
     
     let linkedUserId: string;
@@ -608,7 +635,7 @@ router.post('/owners', authMiddleware, async (req, res) => {
     if (existingUserId) {
       // Validate that the existing user belongs to the committee
       const existingUserResult = await pool.query(
-        'SELECT id, email, owner_id, committee_id FROM users WHERE id = $1 AND committee_id = $2 AND is_active = true',
+        'SELECT id, email, owner_id, current_committee_id FROM users WHERE id = $1 AND current_committee_id = $2 AND is_active = true',
         [existingUserId, committeeId]
       );
       
@@ -811,7 +838,7 @@ router.post('/create-property-owner', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -853,7 +880,7 @@ router.get('/owners', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -861,7 +888,7 @@ router.get('/owners', authMiddleware, async (req, res) => {
       return res.json([]);
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Get all buildings for this committee
     const buildingResult = await pool.query(
@@ -965,17 +992,48 @@ router.get('/current', authMiddleware, async (req, res) => {
   try {
     const userId = req.user!.userId;
     
-    // Get user's committeeId
+    // First, try to get current_committee_id from users table
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
-    if (userResult.rows.length === 0 || !userResult.rows[0].committee_id) {
-      return res.status(404).json({ error: 'No committee found for user' });
+    let committeeId: string | null = null;
+    
+    if (userResult.rows.length > 0 && userResult.rows[0].current_committee_id) {
+      committeeId = userResult.rows[0].current_committee_id;
+    } else {
+      // If no committee_id in users table, try to get from user_committees
+      const userCommitteeResult = await pool.query(
+        'SELECT committee_id FROM user_committees WHERE user_id = $1 AND is_active = true ORDER BY created_at DESC LIMIT 1',
+        [userId]
+      );
+      
+      if (userCommitteeResult.rows.length > 0) {
+        committeeId = userCommitteeResult.rows[0].committee_id;
+      } else {
+        // Try to get from owner -> apartment -> building -> committee
+        const ownerCommitteeResult = await pool.query(
+          `SELECT DISTINCT c.id as committee_id
+           FROM committees c
+           INNER JOIN buildings b ON c.id = b.committee_id
+           INNER JOIN apartments a ON b.id = a.building_id
+           INNER JOIN owners o ON a.owner_id = o.id
+           INNER JOIN users u ON o.id = u.owner_id
+           WHERE u.id = $1
+           LIMIT 1`,
+          [userId]
+        );
+        
+        if (ownerCommitteeResult.rows.length > 0) {
+          committeeId = ownerCommitteeResult.rows[0].committee_id;
+        }
+      }
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    if (!committeeId) {
+      return res.status(404).json({ error: 'No committee found for user' });
+    }
     
     // Get committee details
     const committeeResult = await pool.query(
@@ -990,6 +1048,7 @@ router.get('/current', authMiddleware, async (req, res) => {
     const committee = committeeResult.rows[0];
     res.json({
       id: committee.id,
+      adminId: committee.admin_id,
       name: committee.name,
       address: committee.address,
       contactName: committee.contact_name,
@@ -1030,7 +1089,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     
     // Get user's committeeId to verify access
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1170,7 +1229,7 @@ router.get('/receipts', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1178,7 +1237,7 @@ router.get('/receipts', authMiddleware, async (req, res) => {
       return res.json([]);
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Get all buildings for this committee
     const buildingResult = await pool.query(
@@ -1343,7 +1402,7 @@ router.get('/receipts/last-date', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1351,7 +1410,7 @@ router.get('/receipts/last-date', authMiddleware, async (req, res) => {
       return res.json({ lastDate: null });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     const lastDate = await receiptService.getLastReceiptDate(committeeId);
     
     res.json({ lastDate: lastDate ? lastDate.toISOString().split('T')[0] : null });
@@ -1369,7 +1428,7 @@ router.get('/apartments/:apartmentId/unpaid-months', authMiddleware, async (req,
     
     // Verify user has access to this apartment
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1377,7 +1436,7 @@ router.get('/apartments/:apartmentId/unpaid-months', authMiddleware, async (req,
       return res.status(403).json({ error: 'Access denied' });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Verify apartment belongs to user's committee
     const apartmentResult = await pool.query(
@@ -1496,7 +1555,7 @@ router.get('/apartments/:apartmentId/monthly-payments/unpaid', authMiddleware, a
     
     // Verify user has access to this apartment
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1504,7 +1563,7 @@ router.get('/apartments/:apartmentId/monthly-payments/unpaid', authMiddleware, a
       return res.status(403).json({ error: 'Access denied' });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Verify apartment belongs to user's committee
     const apartmentResult = await pool.query(
@@ -1563,7 +1622,7 @@ router.get('/apartments/:apartmentId/monthly-payments', authMiddleware, async (r
     
     // Verify user has access to this apartment
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1571,7 +1630,7 @@ router.get('/apartments/:apartmentId/monthly-payments', authMiddleware, async (r
       return res.status(403).json({ error: 'Access denied' });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Verify apartment belongs to user's committee
     const apartmentResult = await pool.query(
@@ -1604,7 +1663,7 @@ router.post('/apartments/:apartmentId/monthly-payments/initialize', authMiddlewa
     
     // Verify user has access to this apartment
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1612,7 +1671,7 @@ router.post('/apartments/:apartmentId/monthly-payments/initialize', authMiddlewa
       return res.status(403).json({ error: 'Access denied' });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Verify apartment belongs to user's committee
     const apartmentResult = await pool.query(
@@ -1645,7 +1704,7 @@ router.get('/owner/monthly-payments', authMiddleware, async (req, res) => {
     
     // Get user's ownerId
     const userResult = await pool.query(
-      'SELECT owner_id, committee_id FROM users WHERE id = $1',
+      'SELECT owner_id, current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1654,7 +1713,7 @@ router.get('/owner/monthly-payments', authMiddleware, async (req, res) => {
     }
     
     const ownerId = userResult.rows[0].owner_id;
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Get committee retroactive_months setting
     const committeeResult = await pool.query(
@@ -1824,7 +1883,7 @@ router.get('/owner/apartments', authMiddleware, async (req, res) => {
     
     // Get user's ownerId and committeeId
     const userResult = await pool.query(
-      'SELECT owner_id, committee_id FROM users WHERE id = $1',
+      'SELECT owner_id, current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1833,7 +1892,7 @@ router.get('/owner/apartments', authMiddleware, async (req, res) => {
     }
     
     const ownerId = userResult.rows[0].owner_id;
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Get owner name
     const ownerResult = await pool.query(
@@ -1981,7 +2040,7 @@ router.post('/owner/inquiries', authMiddleware, async (req, res) => {
     
     // Get user's ownerId and committeeId
     const userResult = await pool.query(
-      'SELECT owner_id, committee_id FROM users WHERE id = $1',
+      'SELECT owner_id, current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -1990,7 +2049,7 @@ router.post('/owner/inquiries', authMiddleware, async (req, res) => {
     }
     
     const ownerId = userResult.rows[0].owner_id;
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     if (!committeeId) {
       return res.status(403).json({ error: 'User is not linked to a committee' });
@@ -2071,7 +2130,7 @@ router.get('/owner-inquiries', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -2079,7 +2138,7 @@ router.get('/owner-inquiries', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'User is not linked to a committee' });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Get all inquiries for this committee with related data
     const inquiriesResult = await pool.query(
@@ -2159,7 +2218,7 @@ router.get('/owner-inquiries/unread-count', authMiddleware, async (req, res, nex
     let userResult;
     try {
       userResult = await pool.query(
-        'SELECT committee_id FROM users WHERE id = $1',
+        'SELECT current_committee_id FROM users WHERE id = $1',
         [userId]
       );
     } catch (dbError: any) {
@@ -2170,7 +2229,7 @@ router.get('/owner-inquiries/unread-count', authMiddleware, async (req, res, nex
       return res.json({ count: 0 });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Check if inquiry_messages table exists
     let tableCheck;
@@ -2238,7 +2297,7 @@ router.get('/owner-inquiries/new-count', authMiddleware, async (req, res, next) 
     let userResult;
     try {
       userResult = await pool.query(
-        'SELECT committee_id FROM users WHERE id = $1',
+        'SELECT current_committee_id FROM users WHERE id = $1',
         [userId]
       );
     } catch (dbError: any) {
@@ -2249,7 +2308,7 @@ router.get('/owner-inquiries/new-count', authMiddleware, async (req, res, next) 
       return res.json({ count: 0 });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Count new inquiries (open/in-progress) that committee hasn't viewed yet
     // Also count inquiries with new messages from owners
@@ -2294,7 +2353,7 @@ router.get('/owner-inquiries/:id', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -2302,7 +2361,7 @@ router.get('/owner-inquiries/:id', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'User is not linked to a committee' });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Get inquiry with related data
     const inquiryResult = await pool.query(
@@ -2388,7 +2447,7 @@ router.put('/owner-inquiries/:id', authMiddleware, async (req, res) => {
     
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -2396,7 +2455,7 @@ router.put('/owner-inquiries/:id', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'User is not linked to a committee' });
     }
     
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
     
     // Verify inquiry exists and belongs to committee
     const inquiryResult = await pool.query(
@@ -2482,7 +2541,7 @@ router.get('/owner-inquiries/:id/messages', authMiddleware, async (req, res) => 
     
     // Get user's ownerId and committeeId
     const userResult = await pool.query(
-      'SELECT owner_id, committee_id FROM users WHERE id = $1',
+      'SELECT owner_id, current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -2573,7 +2632,7 @@ router.post('/owner-inquiries/:id/messages', authMiddleware, async (req, res) =>
     
     // Get user's ownerId and committeeId
     const userResult = await pool.query(
-      'SELECT owner_id, committee_id FROM users WHERE id = $1',
+      'SELECT owner_id, current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -2643,7 +2702,7 @@ router.put('/owner-inquiries/:id/messages/:messageId/read', authMiddleware, asyn
     
     // Get user's ownerId and committeeId
     const userResult = await pool.query(
-      'SELECT owner_id, committee_id FROM users WHERE id = $1',
+      'SELECT owner_id, current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -2810,7 +2869,7 @@ router.put('/owner-inquiries/:id/mark-viewed', authMiddleware, async (req, res) 
     
     // Get user's ownerId and committeeId
     const userResult = await pool.query(
-      'SELECT owner_id, committee_id FROM users WHERE id = $1',
+      'SELECT owner_id, current_committee_id FROM users WHERE id = $1',
       [userId]
     );
     
@@ -2926,7 +2985,7 @@ router.post('/broadcast-messages', authMiddleware, async (req, res) => {
     let userResult;
     try {
       userResult = await pool.query(
-        'SELECT committee_id FROM users WHERE id = $1',
+        'SELECT current_committee_id FROM users WHERE id = $1',
         [userId]
       );
     } catch (dbError: any) {
@@ -2938,7 +2997,7 @@ router.post('/broadcast-messages', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'User is not linked to a committee' });
     }
 
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
 
     // Insert broadcast message
     let result;
@@ -2955,7 +3014,7 @@ router.post('/broadcast-messages', authMiddleware, async (req, res) => {
       if (dbError.message && dbError.message.includes('does not exist')) {
         return res.status(500).json({ error: 'Database table not found. Please run schema migration.' });
       }
-      return res.status(500).json({ error: error.message || 'Failed to create broadcast message' });
+      return res.status(500).json({ error: dbError.message || 'Failed to create broadcast message' });
     }
 
     res.status(201).json(result.rows[0]);
@@ -2982,7 +3041,7 @@ router.get('/broadcast-messages', authMiddleware, async (req, res) => {
     let userResult;
     try {
       userResult = await pool.query(
-        'SELECT committee_id FROM users WHERE id = $1',
+        'SELECT current_committee_id FROM users WHERE id = $1',
         [userId]
       );
     } catch (dbError: any) {
@@ -2994,7 +3053,7 @@ router.get('/broadcast-messages', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'User is not linked to a committee' });
     }
 
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
 
     // Check if broadcast_messages table exists
     let tableCheck;
@@ -3055,7 +3114,7 @@ router.get('/broadcast-messages/:id/viewers', authMiddleware, async (req, res) =
 
     // Get user's committeeId
     const userResult = await pool.query(
-      'SELECT committee_id FROM users WHERE id = $1',
+      'SELECT current_committee_id FROM users WHERE id = $1',
       [userId]
     );
 
@@ -3063,7 +3122,7 @@ router.get('/broadcast-messages/:id/viewers', authMiddleware, async (req, res) =
       return res.status(403).json({ error: 'User is not linked to a committee' });
     }
 
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
 
     // Get broadcast message
     const messageResult = await pool.query(
@@ -3113,7 +3172,7 @@ router.get('/owner/broadcast-messages', authMiddleware, async (req, res) => {
 
     // Get user's ownerId and committeeId
     const userResult = await pool.query(
-      'SELECT owner_id, committee_id FROM users WHERE id = $1',
+      'SELECT owner_id, current_committee_id FROM users WHERE id = $1',
       [userId]
     );
 
@@ -3122,7 +3181,7 @@ router.get('/owner/broadcast-messages', authMiddleware, async (req, res) => {
     }
 
     const ownerId = userResult.rows[0].owner_id;
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
 
     if (!committeeId) {
       return res.json([]);
@@ -3150,7 +3209,7 @@ router.get('/owner/broadcast-messages', authMiddleware, async (req, res) => {
     );
 
     // Format response to camelCase
-    const formattedRows = result.rows.map(row => ({
+    const formattedRows = result.rows.map((row: any) => ({
       id: row.id,
       committeeId: row.committeeId,
       title: row.title,
@@ -3220,7 +3279,7 @@ router.get('/owner/broadcast-messages/unread-count', authMiddleware, async (req,
     let userResult;
     try {
       userResult = await pool.query(
-        'SELECT owner_id, committee_id FROM users WHERE id = $1',
+        'SELECT owner_id, current_committee_id FROM users WHERE id = $1',
         [userId]
       );
     } catch (dbError: any) {
@@ -3233,7 +3292,7 @@ router.get('/owner/broadcast-messages/unread-count', authMiddleware, async (req,
     }
 
     const ownerId = userResult.rows[0].owner_id;
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
 
     if (!committeeId) {
       return res.json({ count: 0 });
@@ -3307,7 +3366,7 @@ router.post('/inquiries', authMiddleware, async (req, res) => {
     let userResult;
     try {
       userResult = await pool.query(
-        'SELECT committee_id FROM users WHERE id = $1',
+        'SELECT current_committee_id FROM users WHERE id = $1',
         [userId]
       );
     } catch (dbError: any) {
@@ -3319,7 +3378,7 @@ router.post('/inquiries', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'User is not linked to a committee' });
     }
 
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
 
     let finalApartmentId: string;
     let finalBuildingId: string;
@@ -3431,7 +3490,7 @@ router.get('/inquiries', authMiddleware, async (req, res) => {
     let userResult;
     try {
       userResult = await pool.query(
-        'SELECT committee_id FROM users WHERE id = $1',
+        'SELECT current_committee_id FROM users WHERE id = $1',
         [userId]
       );
     } catch (dbError: any) {
@@ -3443,7 +3502,7 @@ router.get('/inquiries', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'User is not linked to a committee' });
     }
 
-    const committeeId = userResult.rows[0].committee_id;
+    const committeeId = userResult.rows[0].current_committee_id;
 
     // Check if committee_inquiries table exists
     let tableCheck;

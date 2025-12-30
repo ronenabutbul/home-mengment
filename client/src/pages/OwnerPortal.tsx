@@ -181,18 +181,18 @@ export const OwnerPortal = observer(() => {
 
   const receiptColumns = [
     {
-      title: t('receipts.number'),
+      title: t('receipts.number', 'מספר'),
       dataIndex: 'number',
       key: 'number',
     },
     {
-      title: t('receipts.amount'),
+      title: t('receipts.amount', 'סכום'),
       dataIndex: 'amount',
       key: 'amount',
       render: (amount: number) => `${amount} ש"ח`,
     },
     {
-      title: t('receipts.date'),
+      title: t('receipts.date', 'תאריך'),
       dataIndex: 'date',
       key: 'date',
       render: (date: Date) => new Date(date).toLocaleDateString('he-IL'),
@@ -231,7 +231,7 @@ export const OwnerPortal = observer(() => {
               }
             }}
           >
-            {t('receipts.downloadPDF')}
+            {t('receipts.downloadPDF', 'הורד PDF')}
           </Button>
         )
       ),

@@ -1,14 +1,8 @@
 import { Entity, Fields, Relations, IdEntity, Allow } from 'remult';
 import { Owner } from './Owner';
 import { Committee } from './Committee';
+import { Business } from './Business';
 import { isAdmin } from '../utils/authorization';
-
-export enum UserRole {
-  SuperAdmin = 'SuperAdmin',
-  CommitteeMember = 'CommitteeMember',
-  Treasurer = 'Treasurer',
-  Owner = 'Owner'
-}
 
 @Entity<User>('users', {
   allowApiRead: () => isAdmin(),
@@ -26,14 +20,14 @@ export class User extends IdEntity {
   @Fields.string({ includeInApi: false, dbName: 'password_hash' })
   passwordHash = '';
 
-  @Fields.string()
-  role: UserRole = UserRole.Owner;
-
   @Fields.uuid({ allowNull: true, dbName: 'owner_id' })
   ownerId?: string;
 
-  @Fields.uuid({ allowNull: true, dbName: 'committee_id' })
-  committeeId?: string;
+  @Fields.uuid({ allowNull: true, dbName: 'current_business_id' })
+  currentBusinessId?: string;
+
+  @Fields.uuid({ allowNull: true, dbName: 'current_committee_id' })
+  currentCommitteeId?: string;
 
   @Fields.string()
   language = 'he';
@@ -50,7 +44,10 @@ export class User extends IdEntity {
   @Relations.toOne<User, Owner>(() => Owner, 'ownerId')
   owner?: Owner;
 
-  @Relations.toOne<User, Committee>(() => Committee, 'committeeId')
-  committee?: Committee;
+  @Relations.toOne<User, Business>(() => Business, 'currentBusinessId')
+  currentBusiness?: Business;
+
+  @Relations.toOne<User, Committee>(() => Committee, 'currentCommitteeId')
+  currentCommittee?: Committee;
 }
 

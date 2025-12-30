@@ -13,8 +13,16 @@ export class UserService {
     return response.data;
   }
 
-  async register(email: string, password: string, role?: string): Promise<{ token?: string; user?: IUser }> {
-    const response = await axios.post(`${API_URL}/auth/register`, { email, password, role });
+  async register(
+    email: string, 
+    password: string, 
+    role?: string
+  ): Promise<{ token?: string; user?: IUser }> {
+    const response = await axios.post(`${API_URL}/auth/register`, { 
+      email, 
+      password, 
+      role
+    });
     if (response.data.token) {
       localStorage.setItem('token', response.data.token);
       axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`;
@@ -66,6 +74,24 @@ export class UserService {
   async getCommitteeUsers(): Promise<ICommitteeUser[]> {
     const response = await axios.get(`${API_URL}/committee/users`);
     return response.data;
+  }
+
+  async getUserCommittees(): Promise<any[]> {
+    const response = await axios.get(`${API_URL}/user/committees`);
+    return response.data;
+  }
+
+  async setCurrentCommittee(committeeId: string): Promise<void> {
+    await axios.patch(`${API_URL}/user/current-committee`, { committeeId });
+  }
+
+  async getUserBusinesses(): Promise<any[]> {
+    const response = await axios.get(`${API_URL}/user/businesses`);
+    return response.data;
+  }
+
+  async setCurrentBusiness(businessId: string | null): Promise<void> {
+    await axios.patch(`${API_URL}/user/current-business`, { businessId });
   }
 }
 

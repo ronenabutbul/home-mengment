@@ -1,5 +1,6 @@
 export interface ICommittee {
   id: string;
+  adminId: string;
   name: string;
   address?: string;
   contactName?: string;

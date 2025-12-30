@@ -229,15 +229,16 @@ export const CommitteeSetupWizard = observer(() => {
 
       if (response.data.success) {
         antdMessage.success(t('wizard.setupComplete', 'הגדרת ועד הבית הושלמה בהצלחה!'));
-        // Update user with committeeId - wait for it to complete
+        // Update user with currentCommitteeId - wait for it to complete
         try {
           await userStore.fetchCurrentUser();
+          await committeeStore.loadCommittees();
           console.log('User updated after committee setup:', userStore.currentUser);
         } catch (error) {
           console.error('Failed to fetch user after committee setup:', error);
         }
-        // Navigate to committee management to see the data
-        navigate('/committee');
+        // Navigate to committee dashboard
+        navigate('/committee-dashboard');
       }
     } catch (error: any) {
       console.error('Setup error:', error);

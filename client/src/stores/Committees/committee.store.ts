@@ -38,9 +38,9 @@ export class CommitteeStore {
   }
 
   async loadCurrentCommittee() {
-    const committeeId = userStore.currentUser?.committeeId;
+    const committeeId = userStore.currentUser?.currentCommitteeId;
     if (!committeeId) {
-      console.log('loadCurrentCommittee - No committeeId in user');
+      console.log('loadCurrentCommittee - No currentCommitteeId in user');
       runInAction(() => {
         this.currentCommittee = null;
       });

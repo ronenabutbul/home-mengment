@@ -8,19 +8,20 @@ const router = Router();
 
 router.post('/register', async (req, res) => {
   try {
-    const { email, password, role } = req.body;
+    const { email, password } = req.body; // Removed 'role' - roles are now managed via user_businesses and user_committees
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
-    console.log('Register request:', { email, role });
-    const user = await authService.register(email, password, role);
+    
+    console.log('Register request:', { email });
+    const user = await authService.register(email, password);
     console.log('User created:', user.id);
     
     // Generate token for auto-login after registration
     const token = generateToken({
       userId: user.id,
       email: user.email,
-      role: user.role
+      role: 'User' // Default role for backward compatibility
     });
     
     res.json({ 
@@ -30,16 +31,20 @@ router.post('/register', async (req, res) => {
       user: {
         id: user.id,
         email: user.email,
-        role: user.role,
-        language: user.language
+        language: user.language,
+        currentBusinessId: user.currentBusinessId,
+        currentCommitteeId: user.currentCommitteeId
       }
     });
   } catch (error: any) {
     console.error('Registration error:', error);
     console.error('Error stack:', error.stack);
-    const statusCode = error.message?.includes('already exists') ? 409 : 500;
+    const statusCode = error.message?.includes('already exists') || 
+                       error.message?.includes('already exists') 
+                       ? 409 : 500;
     res.status(statusCode).json({ 
       error: error.message || 'Registration failed',
+      code: error.message?.includes('already exists') ? 'USER_EXISTS' : undefined,
       details: process.env.NODE_ENV === 'development' ? error.stack : undefined
     });
   }
@@ -47,12 +52,27 @@ router.post('/register', async (req, res) => {
 
 router.post('/login', async (req, res) => {
   try {
-    console.log('[auth.routes] Login request:', { email: req.body?.email });
+    console.log('[auth.routes] Login request received');
+    console.log('[auth.routes] Request body:', JSON.stringify({ 
+      email: req.body?.email ? 'present' : 'missing',
+      password: req.body?.password ? 'present' : 'missing'
+    }));
+    console.log('[auth.routes] Request headers:', {
+      'content-type': req.headers['content-type'],
+      'content-length': req.headers['content-length']
+    });
     
-    if (!req.body || !req.body.email || !req.body.password) {
+    if (!req.body) {
+      console.error('[auth.routes] Request body is missing');
+      return res.status(400).json({ error: 'Request body is required' });
+    }
+    
+    if (!req.body.email || !req.body.password) {
+      console.error('[auth.routes] Missing email or password');
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
+    console.log('[auth.routes] Calling authService.login');
     const result = await authService.login(req.body);
     console.log('[auth.routes] Login successful:', { userId: result.user.id });
     res.json(result);
@@ -62,19 +82,38 @@ router.post('/login', async (req, res) => {
     console.error('[auth.routes] Login error details:', {
       message: error.message,
       code: error.code,
-      name: error.name
+      name: error.name,
+      detail: error.detail,
+      originalError: error.originalError
     });
     
     // Return 500 for unexpected errors, 401 for authentication errors
-    const statusCode = error.message?.includes('Invalid credentials') || 
+    // Also check if error has statusCode property
+    const isAuthError = error.message?.includes('Invalid credentials') || 
                        error.message?.includes('not found') || 
-                       error.message?.includes('inactive') 
-                       ? 401 : 500;
+                       error.message?.includes('inactive') ||
+                       error.message?.includes('Password verification failed') ||
+                       (error as any).statusCode === 401;
+    const statusCode = isAuthError ? 401 : 500;
     
-    res.status(statusCode).json({ 
-      error: error.message || 'Login failed',
-      details: process.env.NODE_ENV === 'development' ? error.stack : undefined
-    });
+    // Include more details in development
+    const errorResponse: any = {
+      error: error.message || 'Login failed'
+    };
+    
+    if (process.env.NODE_ENV === 'development') {
+      errorResponse.details = {
+        stack: error.stack,
+        code: error.code,
+        originalError: error.originalError ? {
+          message: error.originalError.message,
+          code: error.originalError.code,
+          detail: error.originalError.detail
+        } : undefined
+      };
+    }
+    
+    res.status(statusCode).json(errorResponse);
   }
 });
 
@@ -188,7 +227,7 @@ router.get('/me', authMiddleware, async (req, res) => {
     try {
       // Try with UUID cast (users.id is UUID type)
       result = await pool.query(
-        'SELECT id, email, role, owner_id, committee_id, language, is_active, created_at, updated_at FROM users WHERE id = $1::uuid',
+        'SELECT id, email, owner_id, current_business_id, current_committee_id, language, is_active, created_at, updated_at FROM users WHERE id = $1::uuid',
         [userId]
       );
       console.log('[auth.routes] Query with UUID cast succeeded');
@@ -197,7 +236,7 @@ router.get('/me', authMiddleware, async (req, res) => {
       // Try direct comparison (pg driver might auto-convert)
       try {
         result = await pool.query(
-          'SELECT id, email, role, owner_id, committee_id, language, is_active, created_at, updated_at FROM users WHERE id = $1',
+          'SELECT id, email, owner_id, current_business_id, current_committee_id, language, is_active, created_at, updated_at FROM users WHERE id = $1',
           [userId]
         );
         console.log('[auth.routes] Query with direct comparison succeeded');
@@ -206,7 +245,7 @@ router.get('/me', authMiddleware, async (req, res) => {
         // Try with text comparison as last resort
         try {
           result = await pool.query(
-            'SELECT id, email, role, owner_id, committee_id, language, is_active, created_at, updated_at FROM users WHERE id::text = $1',
+            'SELECT id, email, owner_id, current_business_id, current_committee_id, language, is_active, created_at, updated_at FROM users WHERE id::text = $1',
             [userId]
           );
           console.log('[auth.routes] Query with id::text succeeded');
@@ -221,7 +260,7 @@ router.get('/me', authMiddleware, async (req, res) => {
     
     if (result.rows.length === 0) {
       console.log('[auth.routes] User not found for userId:', userId);
-      return res.status(404).json({ error: 'User not found' });
+      return res.status(401).json({ error: 'User not found' });
     }
     
     const user = result.rows[0];
@@ -230,9 +269,9 @@ router.get('/me', authMiddleware, async (req, res) => {
     const response = {
       id: user.id,
       email: user.email,
-      role: user.role,
       ownerId: user.owner_id,
-      committeeId: user.committee_id,
+      currentBusinessId: user.current_business_id,
+      currentCommitteeId: user.current_committee_id,
       language: user.language,
       isActive: user.is_active,
       createdAt: user.created_at,
@@ -252,8 +291,18 @@ router.get('/me', authMiddleware, async (req, res) => {
       constraint: error.constraint,
       table: error.table
     });
-    res.status(500).json({ 
-      error: error.message || 'Failed to get current user',
+    
+    // If it's a database query error, return 500
+    // Otherwise, return 401 for authentication errors
+    const isDatabaseError = error.code && (
+      error.code.startsWith('2') || // PostgreSQL error codes start with 2
+      error.code === 'ECONNREFUSED' ||
+      error.code === 'ETIMEDOUT'
+    );
+    
+    const statusCode = isDatabaseError ? 500 : 401;
+    res.status(statusCode).json({ 
+      error: isDatabaseError ? 'Database connection error' : (error.message || 'Failed to get current user'),
       details: process.env.NODE_ENV === 'development' ? {
         stack: error.stack,
         code: error.code,

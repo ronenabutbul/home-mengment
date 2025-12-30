@@ -3,41 +3,74 @@ import { mkdir } from 'fs/promises';
 import { Receipt } from '../entities/Receipt';
 import { pool } from '../remult.config';
 import puppeteer from 'puppeteer';
+import { fileStorageService } from './file-storage.service';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './server/uploads';
 
 export class PDFService {
   async generateReceiptPDF(receipt: Receipt, isCopy: boolean = false): Promise<string> {
-    // Ensure upload directory exists
-    await mkdir(UPLOAD_DIR, { recursive: true });
-
-    // Load related data using direct SQL queries to avoid Remult context issues
-    const apartmentResult = await pool.query(
-      'SELECT * FROM apartments WHERE id = $1',
-      [receipt.apartmentId]
-    );
-    if (apartmentResult.rows.length === 0) throw new Error('Apartment not found');
-    const apartment = apartmentResult.rows[0];
-
+    // Get committee ID
+    let committeeId: string | null = receipt.committeeId || null;
+    let apartment = null;
     let building = null;
-    if (apartment.building_id) {
-      const buildingResult = await pool.query(
-        'SELECT * FROM buildings WHERE id = $1',
-        [apartment.building_id]
-      );
-      if (buildingResult.rows.length > 0) {
-        building = buildingResult.rows[0];
-      }
-    }
-
     let committee = null;
-    if (building?.committee_id) {
+
+    // If no committeeId, try to get from apartment
+    if (!committeeId && receipt.apartmentId) {
+      const apartmentResult = await pool.query(
+        'SELECT * FROM apartments WHERE id = $1',
+        [receipt.apartmentId]
+      );
+      if (apartmentResult.rows.length === 0) throw new Error('Apartment not found');
+      apartment = apartmentResult.rows[0];
+
+      if (apartment.building_id) {
+        const buildingResult = await pool.query(
+          'SELECT * FROM buildings WHERE id = $1',
+          [apartment.building_id]
+        );
+        if (buildingResult.rows.length > 0) {
+          building = buildingResult.rows[0];
+          committeeId = building.committee_id;
+        }
+      }
+    } else if (committeeId) {
+      // Get committee directly
       const committeeResult = await pool.query(
         'SELECT * FROM committees WHERE id = $1',
-        [building.committee_id]
+        [committeeId]
       );
       if (committeeResult.rows.length > 0) {
         committee = committeeResult.rows[0];
+      }
+    }
+
+    if (!committeeId) {
+      throw new Error('Committee ID not found for receipt');
+    }
+
+    // Ensure committee directories exist
+    await fileStorageService.ensureCommitteeDirectories(committeeId);
+
+    // Get committee if not already loaded
+    if (!committee) {
+      const committeeResult = await pool.query(
+        'SELECT * FROM committees WHERE id = $1',
+        [committeeId]
+      );
+      if (committeeResult.rows.length > 0) {
+        committee = committeeResult.rows[0];
+      }
+    }
+
+    // Load apartment if needed (for building committees)
+    if (!apartment && receipt.apartmentId) {
+      const apartmentResult = await pool.query(
+        'SELECT * FROM apartments WHERE id = $1',
+        [receipt.apartmentId]
+      );
+      if (apartmentResult.rows.length > 0) {
+        apartment = apartmentResult.rows[0];
       }
     }
     
@@ -59,7 +92,7 @@ export class PDFService {
     }
 
     let owner = null;
-    if (apartment.owner_id) {
+    if (apartment?.owner_id) {
       const ownerResult = await pool.query(
         'SELECT * FROM owners WHERE id = $1',
         [apartment.owner_id]
@@ -69,9 +102,21 @@ export class PDFService {
       }
     }
 
-    const copySuffix = isCopy ? '_copy' : '_original';
-    const fileName = `receipt_${receipt.number}${copySuffix}.pdf`;
-    const filePath = join(UPLOAD_DIR, fileName);
+    // Get customer if exists (for dealers)
+    let customer = null;
+    if (receipt.customerId) {
+      const customerResult = await pool.query(
+        'SELECT * FROM customers WHERE id = $1',
+        [receipt.customerId]
+      );
+      if (customerResult.rows.length > 0) {
+        customer = customerResult.rows[0];
+      }
+    }
+
+    // Generate filename and path using FileStorageService
+    const fileName = fileStorageService.generateReceiptFilename(receipt.number, isCopy);
+    const filePath = fileStorageService.getReceiptPath(committeeId, fileName);
 
     // Format date
     const dateStr = receipt.date instanceof Date 

@@ -389,8 +389,7 @@ export const CreateReceiptModal = observer(({ visible, onCancel, onSuccess }: Cr
         paymentDate = values.paymentDate.format('YYYY-MM-DD');
       }
 
-      const receiptData = {
-        apartmentId: effectiveApartmentId || values.apartmentId,
+      const receiptData: any = {
         amount: totalAmount,
         date: receiptDate,
         description: values.description,
@@ -401,6 +400,14 @@ export const CreateReceiptModal = observer(({ visible, onCancel, onSuccess }: Cr
         items: items.length > 0 ? items : undefined,
         ...payerData
       };
+
+      // Add apartmentId or customerId based on business type
+      if (effectiveApartmentId || values.apartmentId) {
+        receiptData.apartmentId = effectiveApartmentId || values.apartmentId;
+      }
+      if (values.customerId) {
+        receiptData.customerId = values.customerId;
+      }
 
       await receiptStore.createReceipt(receiptData);
       antdMessage.success(t('common.created', 'נוצר בהצלחה'));

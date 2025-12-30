@@ -61,34 +61,59 @@ export const OwnerProfile = observer(() => {
       
       // Ensure current user is loaded
       if (!userStore.currentUser) {
-        await userStore.fetchCurrentUser();
+        try {
+          await userStore.fetchCurrentUser();
+        } catch (error: any) {
+          console.error('Failed to fetch current user:', error);
+          // If user fetch fails, don't throw - just show error and return
+          if (error.response?.status === 401) {
+            // User not authenticated, redirect handled by ProtectedRoute
+            return;
+          }
+          antdMessage.error(error.response?.data?.error || t('common.error', 'שגיאה'));
+          return;
+        }
       }
 
       const ownerId = userStore.currentUser?.ownerId;
       if (!ownerId) {
-        antdMessage.error(t('common.error', 'שגיאה'));
+        // User doesn't have an owner - this is OK for business users
+        antdMessage.warning(t('ownerProfile.noOwner', 'אין פרטי דייר למשתמש זה'));
         return;
       }
 
       // Load owner data
-      const owner = await ownerService.getById(ownerId);
-      setOwnerData(owner);
+      try {
+        const owner = await ownerService.getById(ownerId);
+        setOwnerData(owner);
 
-      // Set form values
-      form.setFieldsValue({
-        // User fields
-        email: userStore.currentUser?.email,
-        language: userStore.currentUser?.language || 'he',
-        // Owner fields
-        name: owner.name,
-        ownerEmail: owner.email,
-        phone: owner.phone,
-        idNumber: owner.idNumber,
-        preferredLanguage: owner.preferredLanguage || 'he',
-      });
+        // Set form values
+        form.setFieldsValue({
+          // User fields
+          email: userStore.currentUser?.email,
+          language: userStore.currentUser?.language || 'he',
+          // Owner fields
+          name: owner.name,
+          ownerEmail: owner.email,
+          phone: owner.phone,
+          idNumber: owner.idNumber,
+          preferredLanguage: owner.preferredLanguage || 'he',
+        });
+      } catch (error: any) {
+        console.error('Failed to load owner data:', error);
+        // If owner not found (404), it's OK - user might be a business user
+        if (error.response?.status === 404) {
+          antdMessage.warning(t('ownerProfile.ownerNotFound', 'פרטי דייר לא נמצאו'));
+        } else {
+          antdMessage.error(error.response?.data?.error || t('common.error', 'שגיאה'));
+        }
+      }
     } catch (error: any) {
       console.error('Failed to load profile data:', error);
-      antdMessage.error(error.response?.data?.error || t('common.error', 'שגיאה'));
+      // Don't show error if it's a 401 (handled by ProtectedRoute)
+      if (error.response?.status !== 401) {
+        antdMessage.error(error.response?.data?.error || t('common.error', 'שגיאה'));
+      }
     } finally {
       setLoading(false);
     }
@@ -97,22 +122,30 @@ export const OwnerProfile = observer(() => {
   const handleSubmit = async (values: any) => {
     try {
       setSaving(true);
-      const ownerId = userStore.currentUser?.ownerId;
       const userId = userStore.currentUser?.id;
 
-      if (!ownerId || !userId) {
+      if (!userId) {
         antdMessage.error(t('common.error', 'שגיאה'));
         return;
       }
 
-      // Update owner
-      await ownerStore.updateOwner(ownerId, {
-        name: values.name,
-        email: values.ownerEmail,
-        phone: values.phone,
-        idNumber: values.idNumber,
-        preferredLanguage: values.preferredLanguage,
-      });
+      const ownerId = userStore.currentUser?.ownerId;
+      
+      // Update owner if exists
+      if (ownerId && ownerData) {
+        try {
+          await ownerStore.updateOwner(ownerId, {
+            name: values.name,
+            email: values.ownerEmail,
+            phone: values.phone,
+            idNumber: values.idNumber,
+            preferredLanguage: values.preferredLanguage,
+          });
+        } catch (error: any) {
+          console.error('Failed to update owner:', error);
+          // Continue to update user even if owner update fails
+        }
+      }
 
       // Update user
       await userStore.updateUser(userId, {
@@ -156,11 +189,56 @@ export const OwnerProfile = observer(() => {
     );
   }
 
-  if (!userStore.currentUser || !userStore.currentUser.ownerId) {
+  if (!userStore.currentUser) {
     return (
       <Layout>
         <PageContainer>
           <Alert message={t('common.loginRequired', 'נא להתחבר')} type="warning" />
+        </PageContainer>
+      </Layout>
+    );
+  }
+
+  // If user doesn't have ownerId, show a message but allow editing user info
+  if (!userStore.currentUser.ownerId) {
+    return (
+      <Layout>
+        <PageContainer>
+          <Alert 
+            message={t('ownerProfile.noOwnerData', 'אין פרטי דייר למשתמש זה. ניתן לערוך רק פרטי משתמש.')} 
+            type="info" 
+            style={{ marginBottom: 24 }}
+          />
+          <Card title={t('ownerProfile.userInfo', 'פרטי משתמש')}>
+            <Form form={form} layout="vertical" onFinish={handleSubmit}>
+              <Form.Item
+                name="email"
+                label={t('ownerProfile.email', 'אימייל')}
+                rules={[
+                  { required: true, message: t('auth.emailRequired') },
+                  { type: 'email', message: t('auth.emailInvalid') }
+                ]}
+              >
+                <Input size="large" />
+              </Form.Item>
+
+              <Form.Item
+                name="language"
+                label={t('ownerProfile.language', 'שפה')}
+              >
+                <Select size="large">
+                  <Select.Option value="he">עברית</Select.Option>
+                  <Select.Option value="en">English</Select.Option>
+                </Select>
+              </Form.Item>
+
+              <Form.Item>
+                <Button type="primary" htmlType="submit" loading={saving}>
+                  {t('common.save', 'שמור')}
+                </Button>
+              </Form.Item>
+            </Form>
+          </Card>
         </PageContainer>
       </Layout>
     );

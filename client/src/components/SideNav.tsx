@@ -15,9 +15,17 @@ import {
   NotificationOutlined,
   FormOutlined,
   PieChartOutlined,
+  FileTextOutlined,
+  ShoppingCartOutlined,
+  ReceiptOutlined,
+  NumberOutlined,
+  BarcodeOutlined,
+  BarChartOutlined,
 } from '@ant-design/icons';
 import { uiStore } from '../stores/UI/ui.store';
 import { userStore } from '../stores/Users/user.store';
+import { committeeStore } from '../stores/Committees/committee.store';
+import { businessStore } from '../stores/Businesses/business.store';
 import { useTranslation } from 'react-i18next';
 import { inquiryMessageStore } from '../stores/InquiryMessages/inquiry-message.store';
 import { broadcastMessageStore } from '../stores/BroadcastMessages/broadcast-message.store';
@@ -356,10 +364,22 @@ export const SideNav = observer(({ isOwner = false, drawerVisible: externalDrawe
   const location = useLocation();
   const { t } = useTranslation();
   const { mode } = useTheme();
-  const hasCommittee = !!userStore.currentUser?.committeeId;
+  const hasBusiness = !!userStore.currentUser?.currentBusinessId;
+  const hasCommittee = !!userStore.currentUser?.currentCommitteeId;
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [internalDrawerVisible, setInternalDrawerVisible] = useState(false);
   const isRTL = i18nStore.currentLanguage === 'he';
+  
+  useEffect(() => {
+    if (hasBusiness) {
+      businessStore.loadCurrentBusiness();
+    }
+    if (hasCommittee) {
+      committeeStore.loadCurrentCommittee();
+    }
+  }, [hasBusiness, hasCommittee]);
+  
+  const isBusiness = hasBusiness;
   
   const drawerVisible = externalDrawerVisible !== undefined ? externalDrawerVisible : internalDrawerVisible;
   const setDrawerVisible = externalSetDrawerVisible || setInternalDrawerVisible;
@@ -471,7 +491,7 @@ export const SideNav = observer(({ isOwner = false, drawerVisible: externalDrawe
       key: 'dashboard',
       icon: <DashboardOutlined />,
       label: t('common.dashboard'),
-      to: '/dashboard',
+      to: hasBusiness ? '/business-dashboard' : (hasCommittee ? '/committee-dashboard' : '/dashboard'),
     },
     {
       type: 'divider',
@@ -484,7 +504,7 @@ export const SideNav = observer(({ isOwner = false, drawerVisible: externalDrawe
         {
           key: 'receipts',
           icon: <FolderOutlined />,
-          label: t('receipts.title'),
+          label: t('receipts.title', 'ניהול קבלות'),
           to: '/receipts',
         },
         {
@@ -499,6 +519,62 @@ export const SideNav = observer(({ isOwner = false, drawerVisible: externalDrawe
           label: t('reports.title', 'דוחות'),
           to: '/reports',
         },
+        ...(hasBusiness ? [
+          {
+            key: 'business/invoices',
+            icon: <FileTextOutlined />,
+            label: t('invoices.title', 'חשבוניות מס'),
+            to: '/business/invoices',
+          },
+          {
+            key: 'business/invoice-receipts',
+            icon: <FileTextOutlined />,
+            label: t('invoiceReceipts.title', 'חשבוניות מס קבלה'),
+            to: '/business/invoice-receipts',
+          },
+          {
+            key: 'business/receipts',
+            icon: <FolderOutlined />,
+            label: t('receipts.businessReceipts', 'קבלות עסק'),
+            to: '/business/receipts',
+          },
+          {
+            key: 'business/allocation-numbers',
+            icon: <NumberOutlined />,
+            label: t('allocationNumbers.title', 'מספרי הקצאה'),
+            to: '/business/allocation-numbers',
+          },
+          {
+            key: 'business/document-series',
+            icon: <BarcodeOutlined />,
+            label: t('documentSeries.title', 'סדרות מסמכים'),
+            to: '/business/document-series',
+          },
+          {
+            key: 'vat-returns',
+            icon: <PieChartOutlined />,
+            label: t('vat.title', 'דיווחי מע"מ'),
+            to: '/vat-returns',
+          },
+          {
+            key: 'customers',
+            icon: <UserOutlined />,
+            label: t('customers.title', 'לקוחות'),
+            to: '/customers',
+          },
+          {
+            key: 'products-services',
+            icon: <ShoppingCartOutlined />,
+            label: t('productsServices.title', 'מוצרים ושירותים'),
+            to: '/products-services',
+          },
+          {
+            key: 'business/reports',
+            icon: <BarChartOutlined />,
+            label: t('reports.businessReports', 'דוחות כספיים'),
+            to: '/business/reports',
+          },
+        ] : []),
       ],
     },
     {
@@ -570,7 +646,7 @@ export const SideNav = observer(({ isOwner = false, drawerVisible: externalDrawe
       label: t('ownerPortal.title'),
       to: '/owner-portal',
     },
-  ], [t, hasCommittee, inquiryMessageStore.unreadCount, inquiryMessageStore.newInquiriesCount]);
+  ], [t, hasCommittee, hasBusiness, inquiryMessageStore.unreadCount, inquiryMessageStore.newInquiriesCount]);
 
   const menuItems = isOwner ? ownerMenuItems : committeeMenuItems;
 

@@ -1,11 +1,19 @@
 import { Entity, Fields, Relations, IdEntity, Allow, EntityFilter } from 'remult';
 import { Building } from './Building';
-import { isCommitteeMember, isAdmin, belongsToCommittee, getUserCommitteeId } from '../utils/authorization';
+import { User } from './User';
+import { isCommitteeMember, isAdmin, belongsToCommittee, getUserCommitteeId, isAuthenticated } from '../utils/authorization';
+
+export enum VATReportingPeriod {
+  Monthly = 'monthly',
+  BiMonthly = 'bi_monthly',
+  Quarterly = 'quarterly'
+}
+
 
 @Entity<Committee>('committees', {
   allowApiRead: (committee, c) => {
     if (isAdmin()) return true;
-    if (!isCommitteeMember()) return false;
+    if (!isAuthenticated()) return false;
     // For getAll requests (committee is undefined), apiPrefilter will handle filtering
     if (!committee) {
       return true;
@@ -19,7 +27,7 @@ import { isCommitteeMember, isAdmin, belongsToCommittee, getUserCommitteeId } fr
   allowApiInsert: () => isAdmin(),
   allowApiUpdate: (committee, c) => {
     if (isAdmin()) return true;
-    if (!isCommitteeMember()) return false;
+    if (!isAuthenticated()) return false;
     // For update, check if user belongs to the committee
     if (committee && committee.id) {
       return belongsToCommittee(committee.id);
@@ -68,6 +76,9 @@ export class Committee extends IdEntity {
   @Fields.string({ allowNull: true, dbName: 'invite_code' })
   inviteCode?: string;
 
+  @Fields.uuid({ validate: (c) => !!c.adminId, dbName: 'admin_id' })
+  adminId = '';
+
   @Fields.string({ allowNull: true, dbName: 'tax_id' })
   taxId?: string;
 
@@ -82,6 +93,9 @@ export class Committee extends IdEntity {
 
   @Fields.updatedAt()
   updatedAt = new Date();
+
+  @Relations.toOne<Committee, User>(() => User, 'adminId')
+  admin?: User;
 
   @Relations.toMany<Committee, Building>(() => Building, 'committeeId')
   buildings?: Building[];

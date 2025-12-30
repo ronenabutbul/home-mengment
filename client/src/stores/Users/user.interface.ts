@@ -1,9 +1,9 @@
 export interface IUser {
   id: string;
   email: string;
-  role: string;
   ownerId?: string;
-  committeeId?: string;
+  currentBusinessId?: string;
+  currentCommitteeId?: string;
   language: string;
   isActive: boolean;
   createdAt: Date;

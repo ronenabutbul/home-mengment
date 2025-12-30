@@ -14,6 +14,12 @@ export class CommitteeModel implements ICommittee {
   taxId?: string;
   retroactiveMonths?: number;
   isActive: boolean;
+  businessType?: 'building_committee' | 'authorized_dealer' | 'exempt_dealer';
+  businessName?: string;
+  businessAddress?: string;
+  vatRate?: number;
+  vatReportingPeriod?: 'monthly' | 'bi_monthly' | 'quarterly';
+  businessIdentifier?: string;
   createdAt: Date;
   updatedAt: Date;
 
@@ -31,6 +37,12 @@ export class CommitteeModel implements ICommittee {
     this.taxId = data.taxId;
     this.retroactiveMonths = data.retroactiveMonths;
     this.isActive = data.isActive;
+    this.businessType = data.businessType;
+    this.businessName = data.businessName;
+    this.businessAddress = data.businessAddress;
+    this.vatRate = data.vatRate;
+    this.vatReportingPeriod = data.vatReportingPeriod;
+    this.businessIdentifier = data.businessIdentifier;
     this.createdAt = new Date(data.createdAt);
     this.updatedAt = new Date(data.updatedAt);
   }

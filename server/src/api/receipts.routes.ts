@@ -56,7 +56,6 @@ router.post('/create', authMiddleware, async (req, res) => {
         payerPhone: req.body.payerPhone,
         payerEmail: req.body.payerEmail,
         payerFromOwner: req.body.payerFromOwner,
-        digitalSignature: req.body.digitalSignature,
         paymentMethod: req.body.paymentMethod,
         paymentDate: paymentDate,
         paymentReference: req.body.paymentReference,

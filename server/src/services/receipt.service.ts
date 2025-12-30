@@ -5,6 +5,9 @@ import { pdfService } from './pdf.service';
 import { emailService } from './email.service';
 import { digitalSignatureService } from './digital-signature.service';
 import { monthlyPaymentService } from './monthly-payment.service';
+import { documentNumberingService } from './document-numbering.service';
+import { DocumentType } from '../entities/DocumentSeries';
+import { fileStorageService } from './file-storage.service';
 
 export class ReceiptService {
 
@@ -43,7 +46,9 @@ export class ReceiptService {
    * Create a new receipt with sequential numbering
    */
   async createReceipt(data: {
-    apartmentId: string;
+    committeeId?: string; // For dealers
+    apartmentId?: string; // For building committees
+    customerId?: string; // For dealers
     amount?: number; // Optional - will be calculated from items if not provided
     date: Date;
     description?: string;
@@ -69,20 +74,30 @@ export class ReceiptService {
     }>;
     sendEmail?: boolean;
   }): Promise<any> {
-    // Get committee ID from apartment to validate receipt date
-    const apartmentResult = await pool.query(
-      `SELECT b.committee_id 
-       FROM apartments a
-       JOIN buildings b ON a.building_id = b.id
-       WHERE a.id = $1`,
-      [data.apartmentId]
-    );
-
-    if (apartmentResult.rows.length === 0) {
-      throw new Error('Apartment not found');
+    // Determine committee ID
+    let committeeId: string;
+    
+    if (data.committeeId) {
+      committeeId = data.committeeId;
+    } else if (data.apartmentId) {
+      // Get from apartment (existing logic)
+      const apartmentResult = await pool.query(
+        `SELECT b.committee_id 
+         FROM apartments a
+         JOIN buildings b ON a.building_id = b.id
+         WHERE a.id = $1`,
+        [data.apartmentId]
+      );
+      if (apartmentResult.rows.length === 0) {
+        throw new Error('Apartment not found');
+      }
+      committeeId = apartmentResult.rows[0].committee_id;
+    } else {
+      throw new Error('Either committeeId or apartmentId is required');
     }
 
-    const committeeId = apartmentResult.rows[0].committee_id;
+    // Ensure committee directories exist
+    await fileStorageService.ensureCommitteeDirectories(committeeId);
 
     // Validate receipt date - cannot be before last receipt date
     const lastReceiptDate = await this.getLastReceiptDate(committeeId);
@@ -107,8 +122,14 @@ export class ReceiptService {
       }
     }
 
-    // Get next sequential number
-    const number = await this.getNextReceiptNumber();
+    // Get or create document series
+    const series = await documentNumberingService.getOrCreateDefaultSeries(
+      committeeId,
+      DocumentType.Receipt
+    );
+
+    // Get next number from series
+    const number = await documentNumberingService.getNextNumber(series.id);
 
     // Determine periodMonth and periodYear from paymentPeriods if provided
     let periodMonth = data.periodMonth;
@@ -188,20 +209,24 @@ export class ReceiptService {
     // Prepare SQL insert
     const insertQuery = `
       INSERT INTO receipts (
-        number, apartment_id, amount, date, description,
+        number, apartment_id, customer_id, committee_id, series_id, document_type, amount, date, description,
         period_month, period_year, payment_periods, tax_details,
         payer_name, payer_id_number, payer_address, payer_phone, payer_email,
         payer_from_owner, digital_signature, signature_public_key, signature_algorithm, signature_timestamp,
         payment_method, payment_date, payment_reference,
         created_at, updated_at
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       ) RETURNING *
     `;
     
     const insertValues = [
       number,
-      data.apartmentId,
+      data.apartmentId || null,
+      data.customerId || null,
+      committeeId,
+      series.id,
+      'receipt',
       totalAmount,
       receiptDateStr,
       data.description || null,
@@ -363,8 +388,8 @@ export class ReceiptService {
     );
     receipt.pdfPath = pdfPath;
 
-    // Update apartment_monthly_payments if this is a committee fee receipt (has paymentPeriods)
-    if (data.paymentPeriods && data.paymentPeriods.length > 0) {
+    // Update apartment_monthly_payments if this is a committee fee receipt (has paymentPeriods and apartmentId)
+    if (data.paymentPeriods && data.paymentPeriods.length > 0 && data.apartmentId) {
       try {
         // Get monthly fee from apartment
         const apartmentResult = await pool.query(
@@ -397,7 +422,7 @@ export class ReceiptService {
         const email = data.payerEmail;
         if (email) {
           await emailService.sendReceipt(email, receipt.number, pdfPath);
-        } else {
+        } else if (data.apartmentId) {
           // Fallback to apartment owner email - use direct SQL query
           const { pool } = require('../remult.config');
           const apartmentResult = await pool.query(
@@ -412,6 +437,15 @@ export class ReceiptService {
             if (ownerResult.rows.length > 0 && ownerResult.rows[0].email) {
               await emailService.sendReceipt(ownerResult.rows[0].email, receipt.number, pdfPath);
             }
+          }
+        } else if (data.customerId) {
+          // For dealers, try to get customer email
+          const customerResult = await pool.query(
+            'SELECT email FROM customers WHERE id = $1',
+            [data.customerId]
+          );
+          if (customerResult.rows.length > 0 && customerResult.rows[0].email) {
+            await emailService.sendReceipt(customerResult.rows[0].email, receipt.number, pdfPath);
           }
         }
       } catch (error) {

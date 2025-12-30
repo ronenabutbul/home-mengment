@@ -13,7 +13,11 @@ export interface IReceiptItem {
 export interface IReceipt {
   id: string;
   number: number;
-  apartmentId: string;
+  apartmentId?: string;
+  customerId?: string;
+  committeeId?: string;
+  seriesId?: string;
+  documentType?: string;
   amount: number;
   date: Date;
   description?: string;

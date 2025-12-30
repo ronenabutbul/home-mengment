@@ -34,6 +34,20 @@ import { MySurveys } from './pages/MySurveys';
 import { SurveyResponse } from './pages/SurveyResponse';
 import { SurveyResultsView } from './pages/SurveyResultsView';
 import { SurveyResponsesTable } from './pages/SurveyResponsesTable';
+import { CustomersPage } from './pages/Customers';
+import { ProductsServicesPage } from './pages/ProductsServices';
+import { VATReturnPage } from './pages/VATReturns';
+import { BusinessTypeSelection } from './pages/BusinessTypeSelection';
+import { BusinessSetupWizard } from './pages/BusinessSetupWizard';
+import { AccountHome } from './pages/AccountHome';
+import { BusinessDashboard } from './pages/BusinessDashboard';
+import { CommitteeDashboard } from './pages/CommitteeDashboard';
+import { InvoicesPage } from './pages/business/InvoicesPage';
+import { InvoiceReceiptsPage } from './pages/business/InvoiceReceiptsPage';
+import { BusinessReceiptsPage } from './pages/business/BusinessReceiptsPage';
+import { AllocationNumbersPage } from './pages/business/AllocationNumbersPage';
+import { DocumentSeriesPage } from './pages/business/DocumentSeriesPage';
+import { BusinessReportsPage } from './pages/business/BusinessReportsPage';
 
 // Configure Remult
 remult.apiClient.url = '/api';
@@ -51,6 +65,7 @@ if (token) {
 
 const ProtectedRoute = observer(({ children }: { children: React.ReactNode }) => {
   const [isChecking, setIsChecking] = useState(true);
+  const [authError, setAuthError] = useState<number | null>(null);
   const token = localStorage.getItem('token');
 
   useEffect(() => {
@@ -58,6 +73,7 @@ const ProtectedRoute = observer(({ children }: { children: React.ReactNode }) =>
       // If no token, redirect immediately
       if (!token) {
         setIsChecking(false);
+        setAuthError(401);
         return;
       }
 
@@ -65,15 +81,25 @@ const ProtectedRoute = observer(({ children }: { children: React.ReactNode }) =>
       if (token && !userStore.currentUser) {
         try {
           await userStore.fetchCurrentUser();
-        } catch (error) {
-          // If fetch fails (e.g., token is invalid), clear token and redirect
+          setAuthError(null);
+        } catch (error: any) {
+          // If fetch fails, check the error type
           console.error('Failed to fetch user:', error);
-          localStorage.removeItem('token');
+          const status = error.response?.status;
+          setAuthError(status || 500);
+          
+          // Only clear token on 401 (unauthorized)
+          // For 500 errors, keep token - might be temporary server issue
+          if (status === 401) {
+            localStorage.removeItem('token');
+            userStore.currentUser = null;
+          }
         } finally {
           setIsChecking(false);
         }
       } else {
         setIsChecking(false);
+        setAuthError(null);
       }
     };
 
@@ -85,16 +111,36 @@ const ProtectedRoute = observer(({ children }: { children: React.ReactNode }) =>
     return null; // Or a loading spinner
   }
 
-  // If no token or no user after check, redirect to login
-  if (!token || !userStore.currentUser) {
+  // If no token, redirect to login
+  if (!token) {
     return <Navigate to="/login" replace />;
   }
 
-  return <>{children}</>;
+  // If we have a token but got 401 error, redirect to login
+  if (authError === 401) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // If we have a token and user, allow access
+  // If we have a token but no user due to 500 error, also allow access
+  // (user might have valid session, just server issue)
+  if (userStore.currentUser) {
+    return <>{children}</>;
+  }
+
+  // If token exists but no user and it's not a 401, allow access
+  // (might be temporary server issue)
+  if (token && authError !== 401) {
+    return <>{children}</>;
+  }
+
+  // Fallback: redirect to login
+  return <Navigate to="/login" replace />;
 });
 
 const CommitteeMemberRoute = observer(({ children }: { children: React.ReactNode }) => {
   const [isChecking, setIsChecking] = useState(true);
+  const [authError, setAuthError] = useState<number | null>(null);
   const token = localStorage.getItem('token');
 
   useEffect(() => {
@@ -102,6 +148,7 @@ const CommitteeMemberRoute = observer(({ children }: { children: React.ReactNode
       // If no token, redirect immediately
       if (!token) {
         setIsChecking(false);
+        setAuthError(401);
         return;
       }
 
@@ -109,15 +156,25 @@ const CommitteeMemberRoute = observer(({ children }: { children: React.ReactNode
       if (token && !userStore.currentUser) {
         try {
           await userStore.fetchCurrentUser();
-        } catch (error) {
-          // If fetch fails (e.g., token is invalid), clear token and redirect
+          setAuthError(null);
+        } catch (error: any) {
+          // If fetch fails, check the error type
           console.error('Failed to fetch user:', error);
-          localStorage.removeItem('token');
+          const status = error.response?.status;
+          setAuthError(status || 500);
+          
+          // Only clear token on 401 (unauthorized)
+          // For 500 errors, keep token - might be temporary server issue
+          if (status === 401) {
+            localStorage.removeItem('token');
+            userStore.currentUser = null;
+          }
         } finally {
           setIsChecking(false);
         }
       } else {
         setIsChecking(false);
+        setAuthError(null);
       }
     };
 
@@ -129,18 +186,37 @@ const CommitteeMemberRoute = observer(({ children }: { children: React.ReactNode
     return null; // Or a loading spinner
   }
 
-  // If no token or no user after check, redirect to login
-  if (!token || !userStore.currentUser) {
+  // If no token, redirect to login
+  if (!token) {
     return <Navigate to="/login" replace />;
   }
 
-  const isCommitteeMember = userStore.currentUser?.role === 'CommitteeMember' || 
-                           userStore.currentUser?.role === 'Treasurer' ||
-                           userStore.currentUser?.role === 'SuperAdmin';
-  if (!isCommitteeMember) {
-    return <Navigate to="/owner-portal" replace />;
+  // If we have a token but got 401 error, redirect to login
+  if (authError === 401) {
+    return <Navigate to="/login" replace />;
   }
-  return <>{children}</>;
+
+  // If we have a token and user, check role
+  // If we have a token but no user due to 500 error, also allow access
+  // (user might have valid session, just server issue)
+  if (userStore.currentUser) {
+    const isCommitteeMember = userStore.currentUser.role === 'CommitteeMember' || 
+                             userStore.currentUser.role === 'Treasurer' ||
+                             userStore.currentUser.role === 'SuperAdmin';
+    if (!isCommitteeMember) {
+      return <Navigate to="/owner-portal" replace />;
+    }
+    return <>{children}</>;
+  }
+
+  // If token exists but no user and it's not a 401, allow access
+  // (might be temporary server issue)
+  if (token && authError !== 401) {
+    return <>{children}</>;
+  }
+
+  // Fallback: redirect to login
+  return <Navigate to="/login" replace />;
 });
 
 const AppContent = observer(() => {
@@ -162,11 +238,52 @@ const AppContent = observer(() => {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/select-business-type" element={<BusinessTypeSelection />} />
+        <Route
+          path="/business-setup"
+          element={
+            <ProtectedRoute>
+              <BusinessSetupWizard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/home"
+          element={
+            <ProtectedRoute>
+              <AccountHome />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/account-home"
+          element={
+            <ProtectedRoute>
+              <AccountHome />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/dashboard"
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/business-dashboard"
+          element={
+            <ProtectedRoute>
+              <BusinessDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/committee-dashboard"
+          element={
+            <ProtectedRoute>
+              <CommitteeDashboard />
             </ProtectedRoute>
           }
         />
@@ -211,7 +328,7 @@ const AppContent = observer(() => {
           }
         />
             <Route
-              path="/committee/setup"
+              path="/committee-setup"
               element={
                 <ProtectedRoute>
                   <CommitteeSetupWizard />
@@ -383,6 +500,78 @@ const AppContent = observer(() => {
           element={
             <ProtectedRoute>
               <SurveyResultsView />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/customers"
+          element={
+            <CommitteeMemberRoute>
+              <CustomersPage />
+            </CommitteeMemberRoute>
+          }
+        />
+        <Route
+          path="/products-services"
+          element={
+            <CommitteeMemberRoute>
+              <ProductsServicesPage />
+            </CommitteeMemberRoute>
+          }
+        />
+        <Route
+          path="/vat-returns"
+          element={
+            <CommitteeMemberRoute>
+              <VATReturnPage />
+            </CommitteeMemberRoute>
+          }
+        />
+        <Route
+          path="/business/invoices"
+          element={
+            <ProtectedRoute>
+              <InvoicesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/business/invoice-receipts"
+          element={
+            <ProtectedRoute>
+              <InvoiceReceiptsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/business/receipts"
+          element={
+            <ProtectedRoute>
+              <BusinessReceiptsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/business/allocation-numbers"
+          element={
+            <ProtectedRoute>
+              <AllocationNumbersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/business/document-series"
+          element={
+            <ProtectedRoute>
+              <DocumentSeriesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/business/reports"
+          element={
+            <ProtectedRoute>
+              <BusinessReportsPage />
             </ProtectedRoute>
           }
         />

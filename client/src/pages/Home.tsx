@@ -152,7 +152,7 @@ export const Home = () => {
               {t('home.readyDescription')}
             </Paragraph>
             <Space size="large">
-              <Button type="primary" size="large" href="/register">
+              <Button type="primary" size="large" href="/select-business-type">
                 {t('common.register')}
               </Button>
               <Button size="large" href="/login">
