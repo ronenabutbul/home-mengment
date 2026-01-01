@@ -1,9 +1,9 @@
-import { Entity, Fields, Relations, IdEntity, Validators, EntityFilter } from 'remult';
+import { Entity, Fields, Relations, IdEntity, Validators, EntityFilter, remult } from 'remult';
 import { Business } from './Business';
 import { Customer } from './Customer';
 import { DocumentSeries } from './DocumentSeries';
 import { InvoiceItem } from './InvoiceItem';
-import { isAdmin, getUserBusinessId, isBusinessMember } from '../utils/authorization';
+import { isAdmin, getUserBusinessId, isBusinessMember, isAuthenticated } from '../utils/authorization';
 
 export enum InvoiceStatus {
   Draft = 'draft',
@@ -19,17 +19,22 @@ export enum InvoicePaymentStatus {
 }
 
 @Entity<Invoice>('invoices', {
-  allowApiRead: (invoice, c) => {
+  allowApiRead: () => {
+    // Let apiPrefilter handle all filtering - simpler and more reliable
     if (isAdmin()) return true;
-    if (!invoice) return true;
-    return isBusinessMember(invoice.businessId);
+    const userBusinessId = getUserBusinessId();
+    return !!userBusinessId; // User must have a business
   },
   allowApiInsert: () => isAdmin() || isBusinessMember(''),
   allowApiUpdate: () => isAdmin() || isBusinessMember(''),
   allowApiDelete: () => isAdmin(),
   apiPrefilter: () => {
+    if (isAdmin()) return {};
     const userBusinessId = getUserBusinessId();
-    if (isAdmin() || !userBusinessId) return {};
+    if (!userBusinessId) {
+      // Return filter that matches nothing if user has no business
+      return { id: '00000000-0000-0000-0000-000000000000' } as EntityFilter<Invoice>;
+    }
     return { businessId: userBusinessId } as EntityFilter<Invoice>;
   }
 })
@@ -61,20 +66,32 @@ export class Invoice extends IdEntity {
   @Fields.string({ allowNull: true })
   description?: string;
 
+  @Fields.string({ allowNull: true })
+  notes?: string;
+
+  @Fields.string({ dbName: 'currency', defaultValue: 'ILS' })
+  currency = 'ILS';
+
+  @Fields.string({ allowNull: true, dbName: 'income_type' })
+  incomeType?: string;
+
+  @Fields.string({ allowNull: true, dbName: 'purchase_order' })
+  purchaseOrder?: string;
+
+  @Fields.number({ dbName: 'discount_percent', defaultValue: 0 })
+  discountPercent = 0;
+
+  @Fields.number({ dbName: 'discount_amount', defaultValue: 0 })
+  discountAmount = 0;
+
+  @Fields.number({ defaultValue: 0 })
+  rounding = 0;
+
   @Fields.string()
   status: InvoiceStatus = InvoiceStatus.Draft;
 
   @Fields.string({ dbName: 'payment_status' })
   paymentStatus: InvoicePaymentStatus = InvoicePaymentStatus.Unpaid;
-
-  @Fields.string({ allowNull: true, dbName: 'payment_method' })
-  paymentMethod?: string;
-
-  @Fields.dateOnly({ allowNull: true, dbName: 'payment_date' })
-  paymentDate?: Date;
-
-  @Fields.string({ allowNull: true, dbName: 'payment_reference' })
-  paymentReference?: string;
 
   @Fields.string({ allowNull: true, dbName: 'pdf_path' })
   pdfPath?: string;
@@ -103,8 +120,8 @@ export class Invoice extends IdEntity {
   @Fields.boolean({ dbName: 'requires_allocation' })
   requiresAllocation = false;
 
-  @Fields.string({ allowNull: true, dbName: 'document_type' })
-  documentType?: 'invoice' | 'invoice_receipt' | 'receipt';
+  @Fields.string({ dbName: 'document_type', defaultValue: 'invoice' })
+  documentType: 'invoice' | 'invoice_receipt' | 'receipt' = 'invoice';
 
   @Fields.uuid({ allowNull: true, dbName: 'cancelled_document_id' })
   cancelledDocumentId?: string;

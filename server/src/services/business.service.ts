@@ -3,6 +3,7 @@ import { Business } from '../entities/Business';
 import { pool } from '../remult.config';
 import { BusinessRole } from '../entities/BusinessRole';
 import { isBusinessOwner, isAdmin } from '../utils/authorization';
+import { fileStorageService } from './file-storage.service';
 
 export interface CreateBusinessData {
   type: string;
@@ -89,6 +90,9 @@ export class BusinessService {
       );
 
       await client.query('COMMIT');
+
+      // Ensure business directories exist
+      await fileStorageService.ensureBusinessDirectories(businessId);
 
       // Return the created business - fetch directly from database to avoid Remult issues
       const businessData = await client.query(

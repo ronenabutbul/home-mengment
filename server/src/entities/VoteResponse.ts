@@ -32,3 +32,4 @@ export class VoteResponse extends IdEntity {
 
 
 
+

@@ -36,5 +36,6 @@ export { InvoiceItem } from './InvoiceItem';
 export { VATReturn, VATReturnStatus } from './VATReturn';
 export { AllocationNumber, AllocationStatus } from './AllocationNumber';
 export { ProductService } from './ProductService';
+export { DocumentPayment, PaymentMethod } from './DocumentPayment';
 
 

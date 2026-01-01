@@ -90,29 +90,12 @@ export class DocumentSeriesStore {
       this.isLoading = false;
     }
   }
-    this.isLoading = true;
-    this.error = null;
-    try {
-      const series = await documentSeriesService.create(data);
-      this.series.push({
-        ...series,
-        createdAt: new Date(series.createdAt),
-        updatedAt: new Date(series.updatedAt)
-      });
-      return series;
-    } catch (error: any) {
-      this.error = error.message;
-      throw error;
-    } finally {
-      this.isLoading = false;
-    }
-  }
 
-  async verifySeries(committeeId: string, documentType: string, seriesName?: string) {
+  async verifySeries(businessId?: string, committeeId?: string, documentType?: string, seriesName?: string) {
     this.isLoading = true;
     this.error = null;
     try {
-      const result = await documentSeriesService.verify(committeeId, documentType, seriesName);
+      const result = await documentSeriesService.verify(businessId, committeeId, documentType, seriesName);
       return result;
     } catch (error: any) {
       this.error = error.message;

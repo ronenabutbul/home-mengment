@@ -1,20 +1,44 @@
-import { Entity, Fields, Relations, IdEntity, Validators, EntityFilter } from 'remult';
+import { Entity, Fields, Relations, IdEntity, Validators, EntityFilter, remult } from 'remult';
 import { Business } from './Business';
-import { isAdmin, getUserBusinessId, isBusinessMember } from '../utils/authorization';
+import { isAdmin, getUserBusinessId, isBusinessMember, isAuthenticated } from '../utils/authorization';
 
 @Entity<Customer>('customers', {
-  allowApiRead: (customer, c) => {
+  allowApiRead: () => {
+    // Let apiPrefilter handle all filtering - simpler and more reliable
     if (isAdmin()) return true;
-    if (!customer) return true;
-    return isBusinessMember(customer.businessId);
+    const userBusinessId = getUserBusinessId();
+    return !!userBusinessId; // User must have a business
   },
-  allowApiInsert: () => isAdmin() || isBusinessMember(''),
+  allowApiInsert: () => {
+    if (isAdmin()) return true;
+    if (!isAuthenticated()) return false;
+    const userBusinessId = getUserBusinessId();
+    return !!userBusinessId; // User must have a business
+  },
   allowApiUpdate: () => isAdmin() || isBusinessMember(''),
   allowApiDelete: () => isAdmin(),
   apiPrefilter: () => {
+    if (isAdmin()) return {};
     const userBusinessId = getUserBusinessId();
-    if (isAdmin() || !userBusinessId) return {};
+    if (!userBusinessId) {
+      // Return filter that matches nothing if user has no business
+      return { id: '00000000-0000-0000-0000-000000000000' } as EntityFilter<Customer>;
+    }
     return { businessId: userBusinessId } as EntityFilter<Customer>;
+  },
+  saving: async (customer) => {
+    // Ensure businessId is set from user context for security
+    // Always use the user's currentBusinessId to prevent users from creating customers for other businesses
+    if (!isAdmin()) {
+      const userBusinessId = getUserBusinessId();
+      if (userBusinessId) {
+        // Always override businessId with user's currentBusinessId for security
+        // This ensures users can only create customers for their own business
+        customer.businessId = userBusinessId;
+      } else {
+        throw new Error('User must have a current business to create customers');
+      }
+    }
   }
 })
 export class Customer extends IdEntity {

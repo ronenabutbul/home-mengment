@@ -12,3 +12,4 @@ ALTER TABLE receipts ADD COLUMN IF NOT EXISTS signature_timestamp TIMESTAMP;
 
 
 
+

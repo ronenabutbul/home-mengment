@@ -534,7 +534,7 @@ CREATE TABLE IF NOT EXISTS document_series (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CHECK ((business_id IS NOT NULL AND committee_id IS NULL) OR (business_id IS NULL AND committee_id IS NOT NULL)),
-  CHECK (document_type IN ('receipt', 'invoice', 'invoice_receipt', 'credit_note', 'business_document'))
+  CHECK (document_type IN ('receipt', 'invoice', 'invoice_receipt', 'credit_note', 'business_document', 'quote', 'purchase_order', 'check_return', 'balance_cancellation', 'delivery_note', 'order', 'business_account', 'retainer', 'deposit', 'deposit_receipt'))
 );
 
 -- Customers table (only for businesses)
@@ -567,11 +567,15 @@ CREATE TABLE IF NOT EXISTS invoices (
   vat_amount DECIMAL(10, 2) NOT NULL DEFAULT 0,
   total_amount DECIMAL(10, 2) NOT NULL,
   description TEXT,
+  notes TEXT,
+  currency VARCHAR(10) DEFAULT 'ILS',
+  income_type VARCHAR(50),
+  purchase_order VARCHAR(255),
+  discount_percent DECIMAL(5, 2) DEFAULT 0,
+  discount_amount DECIMAL(10, 2) DEFAULT 0,
+  rounding DECIMAL(10, 2) DEFAULT 0,
   status VARCHAR(50) DEFAULT 'draft',
   payment_status VARCHAR(50) DEFAULT 'unpaid',
-  payment_method VARCHAR(50),
-  payment_date DATE,
-  payment_reference VARCHAR(255),
   pdf_path VARCHAR(500),
   digital_signature TEXT,
   signature_public_key TEXT,
@@ -606,6 +610,21 @@ CREATE TABLE IF NOT EXISTS invoice_items (
   sku VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Document Payments table (for all document types)
+CREATE TABLE IF NOT EXISTS document_payments (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  document_id UUID NOT NULL,
+  document_type VARCHAR(50) NOT NULL,
+  payment_method VARCHAR(50) NOT NULL,
+  amount DECIMAL(10, 2) NOT NULL,
+  payment_date DATE,
+  payment_details JSONB NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CHECK (document_type IN ('invoice', 'invoice_receipt', 'receipt', 'credit_note', 'quote', 'purchase_order', 'check_return', 'balance_cancellation', 'delivery_note', 'order', 'business_account', 'retainer', 'deposit', 'deposit_receipt')),
+  CHECK (payment_method IN ('cash', 'check', 'credit_card', 'bank_transfer', 'paypal', 'payment_app', 'barter', 'deductions'))
 );
 
 -- VAT Returns table (only for businesses)
@@ -744,6 +763,8 @@ CREATE INDEX IF NOT EXISTS idx_allocation_numbers_invoice ON allocation_numbers(
 CREATE INDEX IF NOT EXISTS idx_products_services_business ON products_services(business_id);
 CREATE INDEX IF NOT EXISTS idx_receipts_customer ON receipts(customer_id);
 CREATE INDEX IF NOT EXISTS idx_receipts_series ON receipts(series_id);
+CREATE INDEX IF NOT EXISTS idx_document_payments_document ON document_payments(document_id, document_type);
+CREATE INDEX IF NOT EXISTS idx_document_payments_method ON document_payments(payment_method);
 
 -- Create sequence for receipt numbers
 CREATE SEQUENCE IF NOT EXISTS receipt_number_seq START 1;
@@ -846,4 +867,7 @@ CREATE TRIGGER update_products_services_updated_at BEFORE UPDATE ON products_ser
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_vat_rates_updated_at BEFORE UPDATE ON vat_rates
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_document_payments_updated_at BEFORE UPDATE ON document_payments
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

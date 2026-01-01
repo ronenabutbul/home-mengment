@@ -82,7 +82,7 @@ export const DocumentSeriesPage = observer(() => {
     }
   };
 
-  const filteredSeries = documentSeriesStore.documentSeries.filter(
+  const filteredSeries = (documentSeriesStore.series || []).filter(
     s => s.businessId === userStore.currentUser?.currentBusinessId
   );
 
@@ -218,5 +218,6 @@ export const DocumentSeriesPage = observer(() => {
     </Layout>
   );
 });
+
 
 

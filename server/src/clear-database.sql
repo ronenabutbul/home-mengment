@@ -64,3 +64,4 @@ TRUNCATE TABLE users CASCADE;
 -- To completely recreate the database, run schema.sql after this
 
 
+

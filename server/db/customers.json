@@ -1,0 +1,50 @@
+[
+  {
+    "id": "cd4c54df-8db2-4517-91d9-e931f0872e90",
+    "businessId": "0bb4e2be-81f6-401d-9b95-025dd1df6b2e",
+    "name": "ניסיון",
+    "email": null,
+    "phone": null,
+    "id_number": null,
+    "tax_id": null,
+    "address": null,
+    "city": null,
+    "postal_code": null,
+    "preferred_language": null,
+    "is_active": true,
+    "createdAt": "2026-01-01T08:23:06.135Z",
+    "updatedAt": "2026-01-01T08:23:06.135Z"
+  },
+  {
+    "id": "0773cb21-71ce-424c-aa03-5b2ceea7db93",
+    "businessId": "a11cfdc5-f729-420d-814c-820b9a8b79bd",
+    "name": "ניסיון",
+    "email": null,
+    "phone": null,
+    "id_number": null,
+    "tax_id": null,
+    "address": null,
+    "city": null,
+    "postal_code": null,
+    "preferred_language": null,
+    "is_active": true,
+    "createdAt": "2026-01-01T08:35:32.156Z",
+    "updatedAt": "2026-01-01T08:35:32.156Z"
+  },
+  {
+    "id": "84dea720-9cec-4d6b-b72e-aa644f87d476",
+    "businessId": "9b2546b7-a398-4a1b-be45-80ff4f782948",
+    "name": "ניסיון",
+    "email": null,
+    "phone": null,
+    "id_number": null,
+    "tax_id": null,
+    "address": null,
+    "city": null,
+    "postal_code": null,
+    "preferred_language": null,
+    "is_active": true,
+    "createdAt": "2026-01-01T09:14:40.872Z",
+    "updatedAt": "2026-01-01T09:14:40.872Z"
+  }
+]

@@ -3,22 +3,27 @@ import { Business } from './Business';
 import { Customer } from './Customer';
 import { DocumentSeries } from './DocumentSeries';
 import { InvoiceItem } from './InvoiceItem';
-import { isAdmin, getUserBusinessId, isBusinessMember } from '../utils/authorization';
+import { isAdmin, getUserBusinessId, isBusinessMember, isAuthenticated } from '../utils/authorization';
 import { InvoiceStatus, InvoicePaymentStatus } from './Invoice';
 
 @Entity<InvoiceReceipt>('invoices', {
   allowApiRead: (invoiceReceipt, c) => {
     if (isAdmin()) return true;
-    if (!invoiceReceipt) return true;
+    if (!isAuthenticated()) return false;
+    const userBusinessId = getUserBusinessId();
+    if (!userBusinessId) return false; // User must have a current business
+    if (!invoiceReceipt) return true; // For getAll requests, apiPrefilter will handle filtering
     return isBusinessMember(invoiceReceipt.businessId);
   },
   allowApiInsert: () => isAdmin() || isBusinessMember(''),
   allowApiUpdate: () => isAdmin() || isBusinessMember(''),
   allowApiDelete: () => isAdmin(),
   apiPrefilter: () => {
+    if (isAdmin()) return { documentType: 'invoice_receipt' } as EntityFilter<InvoiceReceipt>;
     const userBusinessId = getUserBusinessId();
-    if (isAdmin() || !userBusinessId) {
-      return { documentType: 'invoice_receipt' } as EntityFilter<InvoiceReceipt>;
+    if (!userBusinessId) {
+      // Return filter that matches nothing if user has no business
+      return { id: '00000000-0000-0000-0000-000000000000' } as EntityFilter<InvoiceReceipt>;
     }
     return { 
       businessId: userBusinessId,
@@ -126,5 +131,6 @@ export class InvoiceReceipt extends IdEntity {
   @Relations.toMany<InvoiceReceipt, InvoiceItem>(() => InvoiceItem, 'invoiceId')
   items?: InvoiceItem[];
 }
+
 
 

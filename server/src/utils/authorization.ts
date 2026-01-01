@@ -87,10 +87,14 @@ export function isBusinessOwner(businessId: string): boolean {
   return false; // Will be checked via database
 }
 
-export function isBusinessMember(businessId: string): boolean {
-  if (!remult.user || !businessId) return false;
+export function isBusinessMember(businessId: string, user?: any): boolean {
+  // Use provided user or fallback to remult.user
+  const currentUser = user || remult.user;
+  if (!currentUser || !businessId) return false;
   if (isAdmin()) return true;
-  const userBusinessId = getUserBusinessId();
+  const userBusinessId = (currentUser as any).currentBusinessId;
+  // Check if user's current business matches, or if businessId is empty string (for insert checks)
+  if (businessId === '') return !!userBusinessId;
   return userBusinessId === businessId;
 }
 
@@ -102,7 +106,11 @@ export function isBusinessAccountant(businessId: string): boolean {
 }
 
 export function isAuthenticated(): boolean {
-  return !!remult.user;
+  const isAuth = !!remult.user;
+  if (process.env.NODE_ENV === 'development') {
+    console.log('[isAuthenticated] remult.user exists:', isAuth, 'remult.user:', remult.user ? JSON.stringify(remult.user, null, 2) : 'null');
+  }
+  return isAuth;
 }
 
 /**
@@ -111,10 +119,16 @@ export function isAuthenticated(): boolean {
  */
 export function getUserBusinessId(): string | undefined {
   if (!remult.user) {
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[getUserBusinessId] No remult.user');
+    }
     return undefined;
   }
   const businessId = (remult.user as any).currentBusinessId;
-  return businessId;
+  if (process.env.NODE_ENV === 'development') {
+    console.log('[getUserBusinessId] remult.user exists, currentBusinessId:', businessId, 'remult.user keys:', Object.keys(remult.user || {}));
+  }
+  return businessId || undefined; // Convert null to undefined
 }
 
 /**

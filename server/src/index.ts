@@ -45,19 +45,25 @@ app.use(remultExpress({
       const user = {
         id: userPayload.userData.id,
         name: userPayload.userData.email,
-        currentBusinessId: userPayload.userData.currentBusinessId,
-        currentCommitteeId: userPayload.userData.currentCommitteeId
+        currentBusinessId: userPayload.userData.currentBusinessId || undefined,
+        currentCommitteeId: userPayload.userData.currentCommitteeId || undefined
       };
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[remultExpress.getUser] Returning user with currentBusinessId:', user.currentBusinessId, 'from userData.currentBusinessId:', userPayload.userData.currentBusinessId);
+      }
       return user;
     }
     
-    // Otherwise, construct from payload
+    // Otherwise, construct from payload (but this won't have currentBusinessId)
     const user = {
       id: userPayload.userId,
       name: userPayload.email,
       currentBusinessId: undefined,
       currentCommitteeId: undefined
     };
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[remultExpress.getUser] WARNING: Returning user without userData! userPayload:', JSON.stringify(userPayload, null, 2));
+    }
     return user;
   }
 }));
@@ -121,6 +127,10 @@ app.use('/api/allocation-numbers', allocationNumbersRoutes);
 // Invoice routes
 import invoiceRoutes from './api/invoice.routes';
 app.use('/api/invoices', invoiceRoutes);
+
+// Document payments routes
+import documentPaymentsRoutes from './api/document-payments.routes';
+app.use('/api/document-payments', documentPaymentsRoutes);
 
 // VAT routes
 import vatRoutes from './api/vat.routes';

@@ -27,6 +27,13 @@ export class InvoiceService {
     date: Date;
     dueDate?: Date;
     description?: string;
+    notes?: string;
+    currency?: string;
+    incomeType?: string;
+    purchaseOrder?: string;
+    discountPercent?: number;
+    discountAmount?: number;
+    rounding?: number;
     items: Array<{
       description: string;
       quantity: number;
@@ -67,7 +74,24 @@ export class InvoiceService {
       };
     });
 
-    const invoiceTotal = totalAmount + totalVat;
+    // Apply discount
+    const discountPercent = data.discountPercent || 0;
+    const discountAmount = data.discountAmount || 0;
+    let amountAfterDiscount = totalAmount;
+    
+    if (discountPercent > 0) {
+      amountAfterDiscount = totalAmount * (1 - discountPercent / 100);
+    } else if (discountAmount > 0) {
+      amountAfterDiscount = totalAmount - discountAmount;
+    }
+
+    // Recalculate VAT on discounted amount
+    const vatAfterDiscount = amountAfterDiscount * (vatRate / 100);
+    let invoiceTotal = amountAfterDiscount + vatAfterDiscount;
+
+    // Apply rounding
+    const rounding = data.rounding || 0;
+    invoiceTotal = Math.round((invoiceTotal + rounding) * 100) / 100;
 
     // Get or create document series
     const series = await documentNumberingService.getOrCreateDefaultSeries(
@@ -108,10 +132,17 @@ export class InvoiceService {
       number: invoiceNumber,
       date: data.date,
       dueDate: data.dueDate,
-      amount: totalAmount,
-      vatAmount: totalVat,
+      amount: amountAfterDiscount,
+      vatAmount: vatAfterDiscount,
       totalAmount: invoiceTotal,
       description: data.description,
+      notes: data.notes,
+      currency: data.currency || 'ILS',
+      incomeType: data.incomeType,
+      purchaseOrder: data.purchaseOrder,
+      discountPercent: discountPercent,
+      discountAmount: discountAmount,
+      rounding: rounding,
       status: InvoiceStatus.Draft,
       seriesId: series.id,
       requiresAllocation: requiresAllocation,

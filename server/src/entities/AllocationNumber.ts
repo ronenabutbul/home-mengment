@@ -1,7 +1,7 @@
 import { Entity, Fields, Relations, IdEntity, Validators, EntityFilter } from 'remult';
 import { Business } from './Business';
 import { Invoice } from './Invoice';
-import { isAdmin, getUserBusinessId, isBusinessMember } from '../utils/authorization';
+import { isAdmin, getUserBusinessId, isBusinessMember, isAuthenticated } from '../utils/authorization';
 
 export enum AllocationStatus {
   Active = 'active',
@@ -13,15 +13,22 @@ export enum AllocationStatus {
 @Entity<AllocationNumber>('allocation_numbers', {
   allowApiRead: (allocation, c) => {
     if (isAdmin()) return true;
-    if (!allocation) return true;
+    if (!isAuthenticated()) return false;
+    const userBusinessId = getUserBusinessId();
+    if (!userBusinessId) return false; // User must have a current business
+    if (!allocation) return true; // For getAll requests, apiPrefilter will handle filtering
     return isBusinessMember(allocation.businessId);
   },
   allowApiInsert: () => isAdmin() || isBusinessMember(''),
   allowApiUpdate: () => isAdmin() || isBusinessMember(''),
   allowApiDelete: () => isAdmin(),
   apiPrefilter: () => {
+    if (isAdmin()) return {};
     const userBusinessId = getUserBusinessId();
-    if (isAdmin() || !userBusinessId) return {};
+    if (!userBusinessId) {
+      // Return filter that matches nothing if user has no business
+      return { id: '00000000-0000-0000-0000-000000000000' } as EntityFilter<AllocationNumber>;
+    }
     return { businessId: userBusinessId } as EntityFilter<AllocationNumber>;
   }
 })

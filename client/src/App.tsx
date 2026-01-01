@@ -48,6 +48,8 @@ import { BusinessReceiptsPage } from './pages/business/BusinessReceiptsPage';
 import { AllocationNumbersPage } from './pages/business/AllocationNumbersPage';
 import { DocumentSeriesPage } from './pages/business/DocumentSeriesPage';
 import { BusinessReportsPage } from './pages/business/BusinessReportsPage';
+import { CreateDocumentPage } from './pages/CreateDocumentPage';
+import { DocumentViewPage } from './pages/DocumentViewPage';
 
 // Configure Remult
 remult.apiClient.url = '/api';
@@ -572,6 +574,22 @@ const AppContent = observer(() => {
           element={
             <ProtectedRoute>
               <BusinessReportsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/business/documents/create"
+          element={
+            <ProtectedRoute>
+              <CreateDocumentPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/business/documents/:documentType/:id"
+          element={
+            <ProtectedRoute>
+              <DocumentViewPage />
             </ProtectedRoute>
           }
         />

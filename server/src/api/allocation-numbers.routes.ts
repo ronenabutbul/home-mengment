@@ -3,27 +3,23 @@ import { authMiddleware } from '../middleware/auth.middleware';
 import { allocationNumberService } from '../services/allocation-number.service';
 import { remult } from 'remult';
 import { AllocationNumber } from '../entities/AllocationNumber';
-import { isTreasurer, isAdmin } from '../utils/authorization';
+import { isTreasurer, isAdmin, isBusinessMember, getUserBusinessId, isAuthenticated } from '../utils/authorization';
 
 const router = Router();
 
 router.use(authMiddleware);
-router.use((req, res, next) => {
-  if (!isTreasurer() && !isAdmin()) {
-    return res.status(403).json({ error: 'Access denied' });
-  }
-  next();
-});
+// Authorization will be handled by entity's allowApiRead and apiPrefilter
+// No need for additional middleware check here
 
 // Get all allocation numbers for business
 router.get('/', async (req, res) => {
   try {
-    const allocations = await remult.repo(AllocationNumber).find({
-      where: { businessId: req.query.businessId as string }
-    });
+    // Use Remult's API which will apply apiPrefilter automatically
+    const allocations = await remult.repo(AllocationNumber).find();
     res.json(allocations);
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    console.error('Error fetching allocation numbers:', error);
+    res.status(500).json({ error: error.message });
   }
 });
 

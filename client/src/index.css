@@ -1,640 +1,892 @@
-* {
+/* 
+ * Home Management System - Design System
+ * Inspired by Google Material Design 3 with innovative touches
+ * Focus: Clarity, Calm, Professional, Accessible
+ */
+
+/* ========================================
+   1. FONT IMPORTS
+   ======================================== */
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap');
+
+/* ========================================
+   2. CSS CUSTOM PROPERTIES (Design Tokens)
+   ======================================== */
+:root {
+  /* ---- Spacing Scale (8px base) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 56px;
+  --space-11: 64px;
+  --space-12: 80px;
+
+  /* ---- Border Radius ---- */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+
+  /* ---- Typography Scale ---- */
+  --font-family-hebrew: 'Heebo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-english: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  
+  --font-size-xs: 0.75rem;     /* 12px */
+  --font-size-sm: 0.8125rem;   /* 13px */
+  --font-size-base: 0.9375rem; /* 15px */
+  --font-size-md: 1rem;        /* 16px */
+  --font-size-lg: 1.125rem;    /* 18px */
+  --font-size-xl: 1.25rem;     /* 20px */
+  --font-size-2xl: 1.5rem;     /* 24px */
+  --font-size-3xl: 1.875rem;   /* 30px */
+  --font-size-4xl: 2.25rem;    /* 36px */
+  --font-size-5xl: 3rem;       /* 48px */
+  --font-size-6xl: 3.75rem;    /* 60px */
+
+  --line-height-tight: 1.2;
+  --line-height-snug: 1.35;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.65;
+
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  /* ---- Shadows ---- */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.04), 0 2px 4px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.06), 0 4px 8px rgba(0, 0, 0, 0.04);
+  --shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.08), 0 8px 16px rgba(0, 0, 0, 0.04);
+  --shadow-2xl: 0 24px 48px rgba(0, 0, 0, 0.12), 0 12px 24px rgba(0, 0, 0, 0.06);
+
+  /* ---- Transitions ---- */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slower: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-spring: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ---- Z-Index Scale ---- */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-fixed: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 500;
+  --z-popover: 600;
+  --z-tooltip: 700;
+}
+
+/* ========================================
+   3. LIGHT THEME
+   ======================================== */
+[data-theme='light'] {
+  /* ---- Core Colors ---- */
+  --color-primary: #1a73e8;
+  --color-primary-hover: #1557b0;
+  --color-primary-light: #e8f0fe;
+  --color-primary-surface: #f8faff;
+  
+  --color-secondary: #5f6368;
+  --color-secondary-hover: #3c4043;
+
+  /* ---- Semantic Colors ---- */
+  --color-success: #1e8e3e;
+  --color-success-light: #e6f4ea;
+  --color-warning: #f9ab00;
+  --color-warning-light: #fef7e0;
+  --color-error: #d93025;
+  --color-error-light: #fce8e6;
+  --color-info: #1a73e8;
+  --color-info-light: #e8f0fe;
+
+  /* ---- Background Colors ---- */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --bg-tertiary: #f1f3f4;
+  --bg-elevated: #ffffff;
+  --bg-canvas: #f0f4f8;
+
+  /* ---- Surface Colors ---- */
+  --surface-default: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-overlay: #ffffff;
+  --surface-sunken: #f8f9fa;
+  --surface-interactive: #f1f3f4;
+  --surface-interactive-hover: #e8eaed;
+
+  /* ---- Text Colors ---- */
+  --text-primary: #202124;
+  --text-secondary: #5f6368;
+  --text-tertiary: #80868b;
+  --text-disabled: #9aa0a6;
+  --text-inverse: #ffffff;
+  --text-link: #1a73e8;
+  --text-link-hover: #1557b0;
+
+  /* ---- Border Colors ---- */
+  --border-default: #e8eaed;
+  --border-subtle: #f1f3f4;
+  --border-strong: #dadce0;
+  --border-focus: #1a73e8;
+
+  /* ---- Icon Colors ---- */
+  --icon-default: #5f6368;
+  --icon-subtle: #80868b;
+  --icon-primary: #1a73e8;
+  --icon-success: #1e8e3e;
+  --icon-warning: #f9ab00;
+  --icon-error: #d93025;
+
+  /* ---- Overlay ---- */
+  --overlay-light: rgba(0, 0, 0, 0.04);
+  --overlay-medium: rgba(0, 0, 0, 0.08);
+  --overlay-heavy: rgba(0, 0, 0, 0.32);
+
+  /* ---- Scrollbar ---- */
+  --scrollbar-track: #f1f3f4;
+  --scrollbar-thumb: #dadce0;
+  --scrollbar-thumb-hover: #bdc1c6;
+}
+
+/* ========================================
+   4. DARK THEME
+   ======================================== */
+[data-theme='dark'] {
+  /* ---- Core Colors ---- */
+  --color-primary: #8ab4f8;
+  --color-primary-hover: #aecbfa;
+  --color-primary-light: #1f3a5f;
+  --color-primary-surface: #1a2332;
+
+  --color-secondary: #9aa0a6;
+  --color-secondary-hover: #bdc1c6;
+
+  /* ---- Semantic Colors ---- */
+  --color-success: #81c995;
+  --color-success-light: #1e3a29;
+  --color-warning: #fdd663;
+  --color-warning-light: #3d3523;
+  --color-error: #f28b82;
+  --color-error-light: #3c2626;
+  --color-info: #8ab4f8;
+  --color-info-light: #1f3a5f;
+
+  /* ---- Background Colors ---- */
+  --bg-primary: #1f1f1f;
+  --bg-secondary: #282828;
+  --bg-tertiary: #323232;
+  --bg-elevated: #2d2d2d;
+  --bg-canvas: #121212;
+
+  /* ---- Surface Colors ---- */
+  --surface-default: #1f1f1f;
+  --surface-raised: #2d2d2d;
+  --surface-overlay: #323232;
+  --surface-sunken: #171717;
+  --surface-interactive: #323232;
+  --surface-interactive-hover: #3c3c3c;
+
+  /* ---- Text Colors ---- */
+  --text-primary: #e8eaed;
+  --text-secondary: #9aa0a6;
+  --text-tertiary: #80868b;
+  --text-disabled: #5f6368;
+  --text-inverse: #202124;
+  --text-link: #8ab4f8;
+  --text-link-hover: #aecbfa;
+
+  /* ---- Border Colors ---- */
+  --border-default: #3c4043;
+  --border-subtle: #323232;
+  --border-strong: #5f6368;
+  --border-focus: #8ab4f8;
+
+  /* ---- Icon Colors ---- */
+  --icon-default: #9aa0a6;
+  --icon-subtle: #80868b;
+  --icon-primary: #8ab4f8;
+  --icon-success: #81c995;
+  --icon-warning: #fdd663;
+  --icon-error: #f28b82;
+
+  /* ---- Overlay ---- */
+  --overlay-light: rgba(255, 255, 255, 0.04);
+  --overlay-medium: rgba(255, 255, 255, 0.08);
+  --overlay-heavy: rgba(0, 0, 0, 0.64);
+
+  /* ---- Scrollbar ---- */
+  --scrollbar-track: #282828;
+  --scrollbar-thumb: #3c4043;
+  --scrollbar-thumb-hover: #5f6368;
+
+  /* ---- Shadows (darker for dark mode) ---- */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.16);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.16), 0 2px 4px rgba(0, 0, 0, 0.24);
+  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.24), 0 4px 8px rgba(0, 0, 0, 0.16);
+  --shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.32), 0 8px 16px rgba(0, 0, 0, 0.16);
+  --shadow-2xl: 0 24px 48px rgba(0, 0, 0, 0.48), 0 12px 24px rgba(0, 0, 0, 0.24);
+}
+
+/* ========================================
+   5. RESET & BASE STYLES
+   ======================================== */
+*, *::before, *::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    'Arial Hebrew', 'David', sans-serif;
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
-}
-
-/* Theme variables */
-[data-theme='light'] {
-  --bg-color: #f5f7fa;
-  --text-color: #333;
-  --text-secondary-color: #666;
-  --border-color: #e0e0e0;
-  --surface-color: #ffffff;
-  --hover-bg-color: rgba(0, 0, 0, 0.04);
-}
-
-[data-theme='dark'] {
-  --bg-color: #141414;
-  --text-color: #fff;
-  --text-secondary-color: #bfbfbf;
-  --border-color: #434343;
-  --surface-color: #1f1f1f;
-  --hover-bg-color: rgba(255, 255, 255, 0.08);
 }
 
 body {
-  background-color: var(--bg-color);
-  color: var(--text-color);
+  font-family: var(--font-family-hebrew);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  transition: background-color var(--transition-slow), color var(--transition-slow);
+  min-height: 100vh;
 }
 
-/* Additional CSS for wrapped icons - Dark mode */
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark .anticon,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-dark {
-  color: #ffffff !important;
-  fill: #ffffff !important;
-  stroke: #ffffff !important;
+[dir='ltr'] body {
+  font-family: var(--font-family-english);
 }
 
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg path,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg circle,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg rect,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg polygon,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg polyline,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg g path,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg g circle,
-[data-theme='dark'] #side-nav-container #main-side-nav .menu-icon-wrapper-dark svg g rect {
-  fill: #ffffff !important;
-  stroke: #ffffff !important;
+/* ========================================
+   6. TYPOGRAPHY UTILITIES
+   ======================================== */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--text-primary);
 }
 
-/* Additional CSS for wrapped icons - Light mode */
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light .anticon,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light .anticon,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg {
-  color: #333333 !important;
-  fill: #333333 !important;
-  stroke: #333333 !important;
+.display-1 {
+  font-size: var(--font-size-6xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg path,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg circle,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg rect,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg polygon,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg polyline,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg g path,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg g circle,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-wrapper-light svg g rect,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg path,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg circle,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg rect,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg polygon,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg polyline,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg g path,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg g circle,
-[data-theme='light'] #side-nav-container #main-side-nav .menu-icon-light svg g rect {
-  fill: #333333 !important;
-  stroke: #333333 !important;
+.display-2 {
+  font-size: var(--font-size-5xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
 }
 
-/* Menu text colors - Light mode */
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item a,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item span,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title span,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item a,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item span,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title span,
-[data-theme='light'] .ant-layout-sider .ant-menu-item,
-[data-theme='light'] .ant-layout-sider .ant-menu-item a,
-[data-theme='light'] .ant-layout-sider .ant-menu-item span,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title span {
-  color: #333333 !important;
+.heading-1 {
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
 }
 
-/* Menu text colors - Dark mode */
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item a,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item span,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title span,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item a,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item span,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title span,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item a,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item span,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title span {
-  color: #ffffff !important;
+.heading-2 {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
 }
 
-/* Menu text hover states - Light mode */
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover a,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover span,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover span,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover a,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover span,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover span,
-[data-theme='light'] .ant-layout-sider .ant-menu-item:hover,
-[data-theme='light'] .ant-layout-sider .ant-menu-item:hover a,
-[data-theme='light'] .ant-layout-sider .ant-menu-item:hover span,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover span {
-  color: #333333 !important;
+.heading-3 {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-snug);
 }
 
-/* Menu text hover states - Dark mode */
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover a,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover span,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover span,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover a,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover span,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover span,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover a,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover span,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover span {
-  color: #ffffff !important;
+.heading-4 {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-snug);
 }
 
-/* Menu group titles - Light mode */
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item-group-title,
-[data-theme='light'] .ant-layout-sider .ant-menu-item-group-title {
-  color: #666666 !important;
+.body-large {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-relaxed);
 }
 
-/* Menu group titles - Dark mode */
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item-group-title,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item-group-title {
-  color: #bfbfbf !important;
+.body-default {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
 }
 
-/* Circular menu items when sidebar is collapsed */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item {
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 50% !important;
-  padding: 0 !important;
-  margin: 2px auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
+.body-small {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
 }
 
-/* Ensure menu items without submenu show icons when collapsed */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item:not(.ant-menu-submenu) {
-  overflow: visible !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
+.caption {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+  color: var(--text-tertiary);
 }
 
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > * {
-  pointer-events: none !important;
+.overline {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
 }
 
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > a {
-  pointer-events: auto !important;
-  cursor: pointer !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  height: 100% !important;
+/* ========================================
+   7. SCROLLBAR STYLING
+   ======================================== */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-selected {
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 50% !important;
-  padding: 0 !important;
-  margin: 2px auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-radius: var(--radius-full);
 }
 
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-selected > a {
-  pointer-events: auto !important;
-  cursor: pointer !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  height: 100% !important;
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--radius-full);
+  transition: background var(--transition-fast);
 }
 
-/* Center icons when sidebar is collapsed */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .anticon,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .ant-menu-item-icon,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item span[class*="anticon"],
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-dark,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-light,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-dark,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-light,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > span:first-child {
-  margin: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  visibility: visible !important;
-  opacity: 1 !important;
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
 }
 
-/* Hide labels when collapsed but keep icons */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > span:not(.anticon):not([class*="menu-icon"]):not([class*="ant-menu-item-icon"]):not([class*="menu-icon-wrapper"]) {
-  display: none !important;
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-/* Keep the link visible but hide text content */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > a {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  height: 100% !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
+/* ========================================
+   8. FOCUS STATES
+   ======================================== */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
-/* Hide text in links but keep icons */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item > a > span:not(.anticon):not([class*="menu-icon"]):not([class*="menu-icon-wrapper"]) {
-  display: none !important;
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
-/* Ensure all icons are visible when collapsed */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .anticon,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .ant-menu-item-icon,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-dark,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-light,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-dark,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-light,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item span[class*="anticon"] {
-  display: inline-flex !important;
-  visibility: visible !important;
-  opacity: 1 !important;
+/* ========================================
+   9. SELECTION
+   ======================================== */
+::selection {
+  background-color: var(--color-primary-light);
+  color: var(--text-primary);
 }
 
-/* Hide group titles when collapsed */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group-title {
-  display: none !important;
+/* ========================================
+   10. LINK STYLES
+   ======================================== */
+a {
+  color: var(--text-link);
+  text-decoration: none;
+  transition: color var(--transition-fast);
 }
 
-/* Ensure all group items are visible when collapsed */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item {
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 50% !important;
-  padding: 0 !important;
-  margin: 2px auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
+a:hover {
+  color: var(--text-link-hover);
 }
 
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item > a {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  height: 100% !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
+/* ========================================
+   11. ANT DESIGN OVERRIDES
+   ======================================== */
+
+/* --- Cards --- */
+.ant-card {
+  background: var(--surface-default);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow var(--transition-base), transform var(--transition-base);
 }
 
-/* Ensure group item icons are visible when collapsed */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .anticon,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item svg,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .ant-menu-item-icon,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .menu-icon-wrapper-dark,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .menu-icon-wrapper-light,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .menu-icon-dark,
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item .menu-icon-light {
-  display: inline-flex !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  margin: 0 !important;
+.ant-card:hover {
+  box-shadow: var(--shadow-md);
 }
 
-/* Hide group item text when collapsed */
-#main-side-nav.ant-layout-sider-collapsed .ant-menu-item-group .ant-menu-item > a > span:not(.anticon):not([class*="menu-icon"]):not([class*="menu-icon-wrapper"]) {
-  display: none !important;
+.ant-card-head {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--space-5) var(--space-6);
+  min-height: auto;
 }
 
-/* Ensure icons are visible when sidebar is collapsed - Dark mode */
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .anticon,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .ant-menu-item-icon,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item span[class*="anticon"],
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-dark,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-light,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-dark,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-light {
-  color: #ffffff !important;
-  fill: #ffffff !important;
-  stroke: #ffffff !important;
+.ant-card-head-title {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
-/* Ensure icons are visible when sidebar is collapsed - Light mode */
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .anticon,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .ant-menu-item-icon,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item span[class*="anticon"],
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-dark,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-wrapper-light,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-dark,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item .menu-icon-light {
-  color: #333333 !important;
-  fill: #333333 !important;
-  stroke: #333333 !important;
+.ant-card-body {
+  padding: var(--space-6);
 }
 
-/* SVG paths when sidebar is collapsed - Dark mode */
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg path,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg circle,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg rect,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg polygon,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg polyline,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg g path,
-[data-theme='dark'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg g circle {
-  fill: #ffffff !important;
-  stroke: #ffffff !important;
+/* --- Buttons --- */
+.ant-btn {
+  font-family: inherit;
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--radius-md);
+  height: auto;
+  padding: var(--space-2) var(--space-5);
+  transition: all var(--transition-fast);
+  box-shadow: none;
 }
 
-/* SVG paths when sidebar is collapsed - Light mode */
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg path,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg circle,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg rect,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg polygon,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg polyline,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg g path,
-[data-theme='light'] #main-side-nav.ant-layout-sider-collapsed .ant-menu-item svg g circle {
-  fill: #333333 !important;
-  stroke: #333333 !important;
+.ant-btn-primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
-/* Global CSS for menu icons - ULTRA HIGH SPECIFICITY */
-/* Dark mode - white icons */
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item .anticon,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item .ant-menu-item-icon,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title .anticon,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title .ant-menu-submenu-icon,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item span.anticon,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title span.anticon,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item .anticon,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item .ant-menu-item-icon,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title .anticon,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title .ant-menu-submenu-icon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item .anticon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item svg,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item-icon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title .anticon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-icon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item span.anticon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title span.anticon {
-  color: #ffffff !important;
-  fill: #ffffff !important;
-  stroke: #ffffff !important;
+.ant-btn-primary:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  transform: translateY(-1px);
 }
 
-/* Light mode - dark icons */
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item .anticon,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item .ant-menu-item-icon,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title .anticon,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title .ant-menu-submenu-icon,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item span.anticon,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title span.anticon,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item .anticon,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item .ant-menu-item-icon,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title .anticon,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title .ant-menu-submenu-icon,
-[data-theme='light'] .ant-layout-sider .ant-menu-item .anticon,
-[data-theme='light'] .ant-layout-sider .ant-menu-item svg,
-[data-theme='light'] .ant-layout-sider .ant-menu-item-icon,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title .anticon,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-icon,
-[data-theme='light'] .ant-layout-sider .ant-menu-item span.anticon,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title span.anticon {
-  color: #333333 !important;
-  fill: #333333 !important;
-  stroke: #333333 !important;
+.ant-btn-default {
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
 }
 
-/* SVG paths - Dark mode (white) */
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg path,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg circle,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg rect,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg polygon,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg polyline,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg g path,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg g circle,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item svg g rect,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg path,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg circle,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg rect,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg polygon,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg polyline,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g path,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g circle,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g rect,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg path,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg circle,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg rect,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg polygon,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg polyline,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g path,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g circle,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g rect,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg path,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg circle,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg rect,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg polygon,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg polyline,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg g path,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg g circle,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item svg path,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item svg circle,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item svg rect,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item svg polygon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item svg polyline,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item svg g path,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item svg g circle,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item svg g rect,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg path,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg circle,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg rect,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg polygon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg polyline,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg g path,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg g circle,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title svg g rect {
-  fill: #ffffff !important;
-  stroke: #ffffff !important;
+.ant-btn-default:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
 }
 
-/* SVG paths - Light mode (dark) */
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg path,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg circle,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg rect,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg polygon,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg polyline,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg g path,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg g circle,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item svg g rect,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg path,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg circle,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg rect,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg polygon,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg polyline,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g path,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g circle,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title svg g rect,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg path,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg circle,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg rect,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg polygon,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg polyline,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g path,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g circle,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item svg g rect,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg path,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg circle,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg rect,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg polygon,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg polyline,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg g path,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title svg g circle,
-[data-theme='light'] .ant-layout-sider .ant-menu-item svg path,
-[data-theme='light'] .ant-layout-sider .ant-menu-item svg circle,
-[data-theme='light'] .ant-layout-sider .ant-menu-item svg rect,
-[data-theme='light'] .ant-layout-sider .ant-menu-item svg polygon,
-[data-theme='light'] .ant-layout-sider .ant-menu-item svg polyline,
-[data-theme='light'] .ant-layout-sider .ant-menu-item svg g path,
-[data-theme='light'] .ant-layout-sider .ant-menu-item svg g circle,
-[data-theme='light'] .ant-layout-sider .ant-menu-item svg g rect,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg path,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg circle,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg rect,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg polygon,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg polyline,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg g path,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg g circle,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title svg g rect {
-  fill: #333333 !important;
-  stroke: #333333 !important;
+.ant-btn-lg {
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--font-size-md);
 }
 
-/* Hover states - Dark mode */
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover .anticon,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover svg,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover .anticon,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover .anticon,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover .anticon,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover .anticon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover svg,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover .anticon,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover svg {
-  color: #ffffff !important;
-  fill: #ffffff !important;
-  stroke: #ffffff !important;
+.ant-btn-sm {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
 }
 
-/* Hover states - Light mode */
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover .anticon,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover svg,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover .anticon,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover .anticon,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover .anticon,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg,
-[data-theme='light'] .ant-layout-sider .ant-menu-item:hover .anticon,
-[data-theme='light'] .ant-layout-sider .ant-menu-item:hover svg,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover .anticon,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover svg {
-  color: #333333 !important;
-  fill: #333333 !important;
-  stroke: #333333 !important;
+/* --- Inputs --- */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-picker {
+  border-radius: var(--radius-md);
+  border-color: var(--border-default);
+  transition: all var(--transition-fast);
 }
 
-/* Hover SVG paths - Dark mode */
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover svg path,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover svg circle,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-item:hover svg rect,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg path,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg circle,
-[data-theme='dark'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg rect,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg path,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg circle,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg rect,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg path,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg circle,
-[data-theme='dark'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg rect,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover svg path,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover svg circle,
-[data-theme='dark'] .ant-layout-sider .ant-menu-item:hover svg rect,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover svg path,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover svg circle,
-[data-theme='dark'] .ant-layout-sider .ant-menu-submenu-title:hover svg rect {
-  fill: #ffffff !important;
-  stroke: #ffffff !important;
+.ant-input:hover,
+.ant-input-affix-wrapper:hover,
+.ant-select-selector:hover,
+.ant-picker:hover {
+  border-color: var(--border-strong);
 }
 
-/* Hover SVG paths - Light mode */
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover svg path,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover svg circle,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-item:hover svg rect,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg path,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg circle,
-[data-theme='light'] #side-nav-container #main-side-nav .ant-menu-submenu-title:hover svg rect,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg path,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg circle,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-item:hover svg rect,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg path,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg circle,
-[data-theme='light'] .ant-layout-sider.ant-layout-sider-light .ant-menu-submenu-title:hover svg rect,
-[data-theme='light'] .ant-layout-sider .ant-menu-item:hover svg path,
-[data-theme='light'] .ant-layout-sider .ant-menu-item:hover svg circle,
-[data-theme='light'] .ant-layout-sider .ant-menu-item:hover svg rect,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover svg path,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover svg circle,
-[data-theme='light'] .ant-layout-sider .ant-menu-submenu-title:hover svg rect {
-  fill: #333333 !important;
-  stroke: #333333 !important;
+.ant-input:focus,
+.ant-input-affix-wrapper-focused,
+.ant-select-focused .ant-select-selector,
+.ant-picker-focused {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
 }
 
+/* --- Tables --- */
+.ant-table {
+  background: var(--surface-default);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.ant-table-thead > tr > th {
+  background: var(--surface-sunken);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.ant-table-tbody > tr > td {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ant-table-tbody > tr:hover > td {
+  background: var(--surface-interactive);
+}
+
+/* --- Menu & Navigation --- */
+.ant-menu {
+  background: transparent;
+  border: none;
+}
+
+.ant-menu-item {
+  margin: var(--space-1) 0;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.ant-menu-item:hover {
+  background: var(--surface-interactive-hover);
+}
+
+.ant-menu-item-selected {
+  background: var(--color-primary-light) !important;
+  color: var(--color-primary) !important;
+}
+
+.ant-menu-item-selected::after {
+  display: none;
+}
+
+/* --- Modal --- */
+.ant-modal-content {
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-2xl);
+  padding: 0;
+  overflow: hidden;
+}
+
+.ant-modal-header {
+  padding: var(--space-6) var(--space-7);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ant-modal-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ant-modal-body {
+  padding: var(--space-7);
+}
+
+.ant-modal-footer {
+  padding: var(--space-5) var(--space-7);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* --- Drawer --- */
+.ant-drawer-header {
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ant-drawer-body {
+  padding: 0;
+}
+
+/* --- Tags --- */
+.ant-tag {
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  border: none;
+}
+
+/* --- Badge --- */
+.ant-badge-count {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: 0 0 0 2px var(--surface-default);
+}
+
+/* --- Alert --- */
+.ant-alert {
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+}
+
+/* --- Dropdown --- */
+.ant-dropdown-menu {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-2);
+}
+
+.ant-dropdown-menu-item {
+  border-radius: var(--radius-sm);
+  margin: 2px 0;
+}
+
+/* --- Tooltip --- */
+.ant-tooltip-inner {
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* --- Form --- */
+.ant-form-item-label > label {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+
+.ant-form-item-explain-error {
+  font-size: var(--font-size-sm);
+  margin-top: var(--space-1);
+}
+
+/* --- Spin --- */
+.ant-spin-dot-item {
+  background-color: var(--color-primary);
+}
+
+/* --- Empty --- */
+.ant-empty-description {
+  color: var(--text-tertiary);
+}
+
+/* --- Pagination --- */
+.ant-pagination-item {
+  border-radius: var(--radius-md);
+  border-color: var(--border-default);
+}
+
+.ant-pagination-item-active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.ant-pagination-item-active a {
+  color: white;
+}
+
+/* ========================================
+   12. LAYOUT OVERRIDES
+   ======================================== */
+.ant-layout {
+  background: var(--bg-canvas);
+}
+
+.ant-layout-header {
+  background: var(--surface-default);
+  border-bottom: 1px solid var(--border-subtle);
+  height: 64px;
+  line-height: 64px;
+  padding: 0 var(--space-6);
+}
+
+.ant-layout-sider {
+  background: var(--surface-default) !important;
+  border-inline-end: 1px solid var(--border-subtle);
+}
+
+.ant-layout-content {
+  background: var(--bg-canvas);
+}
+
+/* ========================================
+   13. ANIMATION KEYFRAMES
+   ======================================== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* ========================================
+   14. ANIMATION UTILITIES
+   ======================================== */
+.animate-fade-in {
+  animation: fadeIn var(--transition-slow) ease-out;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp var(--transition-slower) ease-out;
+}
+
+.animate-fade-in-down {
+  animation: fadeInDown var(--transition-slower) ease-out;
+}
+
+.animate-scale-in {
+  animation: scaleIn var(--transition-slow) ease-out;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight var(--transition-slower) ease-out;
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft var(--transition-slower) ease-out;
+}
+
+/* Staggered animation delays */
+.animate-delay-1 { animation-delay: 50ms; }
+.animate-delay-2 { animation-delay: 100ms; }
+.animate-delay-3 { animation-delay: 150ms; }
+.animate-delay-4 { animation-delay: 200ms; }
+.animate-delay-5 { animation-delay: 250ms; }
+.animate-delay-6 { animation-delay: 300ms; }
+
+/* ========================================
+   15. UTILITY CLASSES
+   ======================================== */
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+
+.text-primary { color: var(--text-primary); }
+.text-secondary { color: var(--text-secondary); }
+.text-tertiary { color: var(--text-tertiary); }
+.text-link { color: var(--text-link); }
+.text-success { color: var(--color-success); }
+.text-warning { color: var(--color-warning); }
+.text-error { color: var(--color-error); }
+
+.bg-primary { background-color: var(--bg-primary); }
+.bg-secondary { background-color: var(--bg-secondary); }
+.bg-surface { background-color: var(--surface-default); }
+
+.rounded-sm { border-radius: var(--radius-sm); }
+.rounded-md { border-radius: var(--radius-md); }
+.rounded-lg { border-radius: var(--radius-lg); }
+.rounded-xl { border-radius: var(--radius-xl); }
+.rounded-full { border-radius: var(--radius-full); }
+
+.shadow-sm { box-shadow: var(--shadow-sm); }
+.shadow-md { box-shadow: var(--shadow-md); }
+.shadow-lg { box-shadow: var(--shadow-lg); }
+.shadow-xl { box-shadow: var(--shadow-xl); }
+
+/* ========================================
+   16. RESPONSIVE BREAKPOINTS
+   ======================================== */
+@media (max-width: 768px) {
+  :root {
+    --font-size-5xl: 2.5rem;
+    --font-size-6xl: 3rem;
+  }
+
+  .ant-card-body {
+    padding: var(--space-4);
+  }
+
+  .ant-modal-content {
+    margin: var(--space-4);
+  }
+}
+
+/* ========================================
+   17. PRINT STYLES
+   ======================================== */
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* ========================================
+   18. REDUCED MOTION
+   ======================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

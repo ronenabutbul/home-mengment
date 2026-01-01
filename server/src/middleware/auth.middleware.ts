@@ -124,7 +124,7 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
     if (token) {
       const payload = verifyToken(token);
       if (payload) {
-        // Fetch user data from database to include committeeId
+        // Fetch user data from database to include currentBusinessId and currentCommitteeId
         try {
           const userResult = await pool.query(
             'SELECT id, email, current_business_id, current_committee_id, is_active FROM users WHERE id = $1',
@@ -133,19 +133,26 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
           
           if (userResult.rows.length > 0 && userResult.rows[0].is_active) {
             const user = userResult.rows[0];
+            // Convert null to undefined for consistency
+            const currentBusinessId = user.current_business_id || undefined;
+            const currentCommitteeId = user.current_committee_id || undefined;
             req.user = {
               ...payload,
               userData: {
                 id: user.id,
                 email: user.email,
-                currentBusinessId: user.current_business_id,
-                currentCommitteeId: user.current_committee_id
+                currentBusinessId: currentBusinessId,
+                currentCommitteeId: currentCommitteeId
               }
             };
+            if (process.env.NODE_ENV === 'development') {
+              console.log('[optionalAuth] User found:', user.email, 'current_business_id (raw):', user.current_business_id, 'currentBusinessId (processed):', currentBusinessId);
+            }
           } else {
             req.user = payload;
           }
         } catch (error) {
+          console.error('[optionalAuth] Database query failed:', error);
           // If database query fails, just use payload
           req.user = payload;
         }
@@ -153,6 +160,7 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
     }
     next();
   } catch (error) {
+    console.error('[optionalAuth] Error:', error);
     next();
   }
 }

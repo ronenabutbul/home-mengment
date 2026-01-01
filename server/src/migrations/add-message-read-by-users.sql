@@ -10,3 +10,4 @@ ADD COLUMN IF NOT EXISTS read_by_users JSONB DEFAULT '[]'::jsonb;
 
 
 
+

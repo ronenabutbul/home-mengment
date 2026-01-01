@@ -4,39 +4,18 @@ import { useEffect, useState } from 'react';
 import { Layout as AntLayout, Button, Badge, Popover, Typography, Space } from 'antd';
 import { 
   BellOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
   MenuOutlined
 } from '@ant-design/icons';
 import { i18nStore } from '../stores/I18n/i18n.store';
 import { inquiryMessageStore } from '../stores/InquiryMessages/inquiry-message.store';
 import { userStore } from '../stores/Users/user.store';
-import { uiStore } from '../stores/UI/ui.store';
 import { useTranslation } from 'react-i18next';
 import { StyledHeader, Logo, UserMenuSection, GuestMenuSection } from './LayoutCommon';
-import { SideNav } from './SideNav';
+import { SideNav } from './SideNav/SideNav';
 import styled from 'styled-components';
 
 const { Text } = Typography;
 const { Content } = AntLayout;
-
-const LayoutContainer = styled(AntLayout)`
-  min-height: 100vh;
-`;
-
-const MainContent = styled(Content)`
-  padding: 30px 20px;
-  max-width: 1400px;
-  margin: 0 auto;
-  width: 100%;
-`;
-
-const HeaderContent = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-`;
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -61,7 +40,6 @@ export const CommitteeLayout = observer(({ children }: LayoutProps) => {
     let intervalId: NodeJS.Timeout | null = null;
     let isMounted = true;
     
-    // Load unread count for inquiries (committee only)
     const loadUnreadCount = async () => {
       if (!isMounted) return;
       try {
@@ -76,24 +54,20 @@ export const CommitteeLayout = observer(({ children }: LayoutProps) => {
       }
     };
     
-    // Fetch current user if token exists but user is not loaded
     const token = localStorage.getItem('token');
     const initLoad = async () => {
       if (token) {
         if (!userStore.currentUser) {
           await userStore.fetchCurrentUser();
         } else if (!userStore.currentUser.committeeId) {
-          // User loaded but no committeeId - refresh user data
           await userStore.fetchCurrentUser();
         }
       }
       
       if (!isMounted) return;
       
-      // Load unread count if user has committeeId
       if (userStore.currentUser?.committeeId) {
         await loadUnreadCount();
-        // Start polling
         if (isMounted) {
           intervalId = setInterval(loadUnreadCount, 10000);
         }
@@ -110,100 +84,92 @@ export const CommitteeLayout = observer(({ children }: LayoutProps) => {
     };
   }, [userStore.currentUser?.id, userStore.currentUser?.committeeId]);
 
-  const hasCommittee = !!userStore.currentUser?.committeeId;
-
   const totalNotificationsCount = 
     inquiryMessageStore.newInquiriesCount + 
     inquiryMessageStore.unreadCount;
 
   return (
     <LayoutContainer>
-      <AntLayout>
+      <AntLayout style={{ minHeight: '100vh' }}>
         <StyledHeader>
           <HeaderContent>
-            <Space size="large">
+            <HeaderLeft>
               {isMobile && (
-                <Button
+                <MenuButton
                   type="text"
                   icon={<MenuOutlined />}
                   onClick={() => setDrawerVisible(true)}
-                  style={{ fontSize: '20px', fontWeight: 'bold' }}
                 />
               )}
-              <Logo to="/">{t('home.title')}</Logo>
-            </Space>
+              <Logo to="/">{t('home.title', 'ניהול עסק')}</Logo>
+            </HeaderLeft>
             
-            <Space size="large">
+            <HeaderRight>
               {userStore.currentUser && (
                 <>
-                  <Popover
-                    content={
-                      <div style={{ maxWidth: 350, maxHeight: 400, overflowY: 'auto' }}>
-                        <Space direction="vertical" size="small" style={{ width: '100%' }}>
-                          {/* פניות חדשות */}
-                          {inquiryMessageStore.newInquiriesCount > 0 && (
-                            <div>
-                              <Text strong style={{ display: 'block', marginBottom: 8 }}>
-                                {t('inquiries.ownerInquiries', 'פניות דיירים')} ({inquiryMessageStore.newInquiriesCount})
-                              </Text>
-                              <Button type="link" size="small" onClick={() => navigate('/committee/owner-inquiries')} style={{ padding: 0 }}>
-                                {t('inquiries.viewInquiries', 'צפה בפניות')}
-                              </Button>
-                            </div>
-                          )}
-                          
-                          {/* התכתבויות חדשות */}
-                          {inquiryMessageStore.unreadCount > 0 && (
-                            <div>
-                              <Text strong style={{ display: 'block', marginBottom: 8 }}>
-                                {t('inquiries.messages', 'התכתבויות חדשות')} ({inquiryMessageStore.unreadCount})
-                              </Text>
-                              <Button type="link" size="small" onClick={() => navigate('/committee/owner-inquiries')} style={{ padding: 0 }}>
-                                {t('inquiries.viewInquiries', 'צפה בפניות')}
-                              </Button>
-                            </div>
-                          )}
-                          
-                          {totalNotificationsCount === 0 && (
-                            <Text>{t('ownerPortal.noNotifications', 'אין התראות חדשות')}</Text>
-                          )}
-                        </Space>
-                      </div>
-                    }
-                    title={t('inquiries.notifications', 'התראות פניות')}
-                    trigger="hover"
-                    placement="bottomRight"
+                  <NotificationButton
+                    count={totalNotificationsCount}
+                    overflowCount={99}
+                    size="small"
                   >
-                    <Badge 
-                      key={`badge-${inquiryMessageStore.newInquiriesCount}-${inquiryMessageStore.unreadCount}`}
-                      count={inquiryMessageStore.newInquiriesCount + inquiryMessageStore.unreadCount} 
-                      overflowCount={99}
-                      showZero={false}
-                      style={{ marginRight: 16, cursor: 'pointer' }}
-                      onClick={() => navigate('/committee/owner-inquiries')}
-                      title={`פניות חדשות: ${inquiryMessageStore.newInquiriesCount}, התכתבויות חדשות: ${inquiryMessageStore.unreadCount}`}
+                    <Popover
+                      content={
+                        <NotificationContent>
+                          <Space direction="vertical" size="small" style={{ width: '100%' }}>
+                            {inquiryMessageStore.newInquiriesCount > 0 && (
+                              <NotificationItem>
+                                <Text strong>
+                                  {t('inquiries.ownerInquiries', 'פניות דיירים')} ({inquiryMessageStore.newInquiriesCount})
+                                </Text>
+                                <Button type="link" size="small" onClick={() => navigate('/committee/owner-inquiries')}>
+                                  {t('inquiries.viewInquiries', 'צפה בפניות')}
+                                </Button>
+                              </NotificationItem>
+                            )}
+                            
+                            {inquiryMessageStore.unreadCount > 0 && (
+                              <NotificationItem>
+                                <Text strong>
+                                  {t('inquiries.messages', 'התכתבויות חדשות')} ({inquiryMessageStore.unreadCount})
+                                </Text>
+                                <Button type="link" size="small" onClick={() => navigate('/committee/owner-inquiries')}>
+                                  {t('inquiries.viewInquiries', 'צפה בפניות')}
+                                </Button>
+                              </NotificationItem>
+                            )}
+                            
+                            {totalNotificationsCount === 0 && (
+                              <Text type="secondary">{t('ownerPortal.noNotifications', 'אין התראות חדשות')}</Text>
+                            )}
+                          </Space>
+                        </NotificationContent>
+                      }
+                      title={t('inquiries.notifications', 'התראות')}
+                      trigger="hover"
+                      placement="bottomLeft"
                     >
-                      <Button 
+                      <IconButton 
                         type="text" 
                         icon={<BellOutlined />} 
-                        style={{ fontSize: '18px' }}
                         onClick={() => navigate('/committee/owner-inquiries')}
                       />
-                    </Badge>
-                  </Popover>
+                    </Popover>
+                  </NotificationButton>
                   <UserMenuSection />
                 </>
               )}
               
               {!userStore.currentUser && <GuestMenuSection />}
-            </Space>
+            </HeaderRight>
           </HeaderContent>
         </StyledHeader>
 
         <AntLayout>
           <SideNav isOwner={false} drawerVisible={drawerVisible} setDrawerVisible={setDrawerVisible} />
           <MainContent>
-            {children}
+            <ContentWrapper>
+              {children}
+            </ContentWrapper>
           </MainContent>
         </AntLayout>
       </AntLayout>
@@ -211,3 +177,113 @@ export const CommitteeLayout = observer(({ children }: LayoutProps) => {
   );
 });
 
+// Styled Components
+
+const LayoutContainer = styled.div`
+  min-height: 100vh;
+`;
+
+const HeaderContent = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+`;
+
+const HeaderLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+`;
+
+const HeaderRight = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+`;
+
+const MenuButton = styled(Button)`
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  
+  .anticon {
+    font-size: 20px;
+  }
+`;
+
+const IconButton = styled(Button)`
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  color: var(--icon-default);
+  
+  &:hover {
+    background: var(--surface-interactive-hover);
+    color: var(--text-primary);
+  }
+  
+  .anticon {
+    font-size: 20px;
+  }
+`;
+
+const NotificationButton = styled(Badge)`
+  .ant-badge-count {
+    font-size: 10px;
+    min-width: 18px;
+    height: 18px;
+    line-height: 18px;
+    padding: 0 4px;
+  }
+`;
+
+const NotificationContent = styled.div`
+  max-width: 320px;
+  max-height: 400px;
+  overflow-y: auto;
+`;
+
+const NotificationItem = styled.div`
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-subtle);
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  .ant-typography {
+    display: block;
+    margin-bottom: var(--space-1);
+  }
+  
+  .ant-btn-link {
+    padding: 0;
+    height: auto;
+  }
+`;
+
+const MainContent = styled(Content)`
+  background: var(--bg-canvas);
+  min-height: calc(100vh - 64px);
+  overflow-x: hidden;
+`;
+
+const ContentWrapper = styled.div`
+  padding: var(--space-6);
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  
+  @media (max-width: 768px) {
+    padding: var(--space-4);
+  }
+`;

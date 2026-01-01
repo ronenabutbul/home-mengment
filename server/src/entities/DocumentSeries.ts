@@ -8,7 +8,17 @@ export enum DocumentType {
   Invoice = 'invoice',
   InvoiceReceipt = 'invoice_receipt',
   CreditNote = 'credit_note',
-  BusinessDocument = 'business_document'
+  BusinessDocument = 'business_document',
+  Quote = 'quote',
+  PurchaseOrder = 'purchase_order',
+  CheckReturn = 'check_return',
+  BalanceCancellation = 'balance_cancellation',
+  DeliveryNote = 'delivery_note',
+  Order = 'order',
+  BusinessAccount = 'business_account',
+  Retainer = 'retainer',
+  Deposit = 'deposit',
+  DepositReceipt = 'deposit_receipt'
 }
 
 @Entity<DocumentSeries>('document_series', {

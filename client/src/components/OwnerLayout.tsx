@@ -19,7 +19,7 @@ import { uiStore } from '../stores/UI/ui.store';
 import { useTranslation } from 'react-i18next';
 import { StyledHeader, Logo, UserActions, UserMenuSection, GuestMenuSection } from './LayoutCommon';
 import { NotificationsModal } from './NotificationsModal';
-import { SideNav } from './SideNav';
+import { SideNav } from './SideNav/SideNav';
 import styled from 'styled-components';
 
 const { Text } = Typography;
